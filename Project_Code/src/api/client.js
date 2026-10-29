@@ -74,12 +74,4 @@ export function unwrap(response) {
   return body;
 }
 
-export function simulateNetworkDelay(ms = 120) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export function cloneData(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
 export default apiClient;
