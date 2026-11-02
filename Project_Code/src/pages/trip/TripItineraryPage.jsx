@@ -7,6 +7,7 @@ import {
   reorderDayActivity,
   updateActivity,
 } from '../../api/itineraryApi';
+import EmbeddedGoogleMap from '../../components/EmbeddedGoogleMap';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import {
@@ -50,6 +51,7 @@ export default function TripItineraryPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [mapModalActivity, setMapModalActivity] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -169,6 +171,12 @@ export default function TripItineraryPage() {
   }
 
   const totalCost = activities.reduce((sum, item) => sum + Number(item.cost || 0), 0);
+
+  const mapQuery = mapModalActivity
+    ? mapModalActivity.location
+      ? `${mapModalActivity.location}, ${trip.destination}`
+      : trip.destination
+    : '';
 
   return (
     <div className="tf-mod-stack">
@@ -301,6 +309,17 @@ export default function TripItineraryPage() {
                               >
                                 <ChevronDownIcon size={14} />
                               </button>
+                              {item.location && (
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  onClick={() => setMapModalActivity(item)}
+                                  title="View on Google Maps"
+                                >
+                                  <MapPinIcon size={13} />
+                                  View on map
+                                </button>
+                              )}
                             </div>
 
                             <div className="inline-actions" style={{ gap: '2px' }}>
@@ -339,6 +358,21 @@ export default function TripItineraryPage() {
           </div>
         </>
       )}
+
+      <Modal
+        isOpen={Boolean(mapModalActivity)}
+        onClose={() => setMapModalActivity(null)}
+        title={mapModalActivity?.title || 'Activity location'}
+        subtitle={mapModalActivity?.location || trip.destination}
+      >
+        {mapModalActivity && (
+          <EmbeddedGoogleMap
+            query={mapQuery}
+            title={`Map of ${mapModalActivity.location || mapModalActivity.title}`}
+            height={340}
+          />
+        )}
+      </Modal>
 
       <Modal
         isOpen={modalOpen}
