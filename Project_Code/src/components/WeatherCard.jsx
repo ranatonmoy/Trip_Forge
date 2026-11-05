@@ -1,25 +1,50 @@
 import { useEffect, useState } from 'react';
-import { getWeatherForDestination } from '../api/weatherApi';
+import { getTripWeather } from '../api/weatherApi';
 import Card from './Card';
 import { AlertCircleIcon, CloudIcon, RefreshIcon, SunIcon } from './Icons';
 import Loader from './Loader';
 import './WeatherCard.css';
 
-export default function WeatherCard({ destination, readOnly = false }) {
-  const [weather, setWeather] = useState(null);
-  const [loading, setLoading] = useState(true);
+function WeatherGlyph({ icon, size = 16 }) {
+  if (icon === 'sun') {
+    return <SunIcon size={size} />;
+  }
+  return <CloudIcon size={size} />;
+}
+
+export default function WeatherCard({
+  tripId,
+  destination,
+  initialWeather = null,
+  readOnly = false,
+}) {
+  const [weather, setWeather] = useState(initialWeather);
+  const [loading, setLoading] = useState(!initialWeather);
   const [error, setError] = useState('');
-  const [forceFallback, setForceFallback] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (initialWeather) {
+      setWeather(initialWeather);
+      setLoading(false);
+      setError('');
+      return undefined;
+    }
+    if (!tripId) {
+      setLoading(false);
+      setWeather({
+        available: false,
+        reason: `Live forecast data for "${destination || 'this destination'}" is unavailable.`,
+        outlook: [],
+      });
+      return undefined;
+    }
+
     let active = true;
 
     async function fetchWeather() {
       try {
-        const data = await getWeatherForDestination(destination, {
-          forceFallback,
-        });
+        const data = await getTripWeather(tripId);
         if (!active) return;
         setWeather(data);
         setError('');
@@ -35,12 +60,12 @@ export default function WeatherCard({ destination, readOnly = false }) {
     return () => {
       active = false;
     };
-  }, [destination, forceFallback, reloadKey]);
+  }, [tripId, destination, initialWeather, reloadKey]);
 
-  function handleRefresh(nextFallback = forceFallback) {
+  function handleRefresh() {
+    if (!tripId) return;
     setLoading(true);
     setError('');
-    setForceFallback(nextFallback);
     setReloadKey((k) => k + 1);
   }
 
@@ -49,11 +74,11 @@ export default function WeatherCard({ destination, readOnly = false }) {
       title="Weather forecast"
       subtitle={destination || 'Destination forecast'}
       action={
-        !readOnly && (
+        !readOnly && tripId && (
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => handleRefresh(forceFallback)}
+            onClick={handleRefresh}
             aria-label="Refresh weather"
           >
             <RefreshIcon size={14} />
@@ -73,13 +98,15 @@ export default function WeatherCard({ destination, readOnly = false }) {
               <p className="tf-weather__fallback-text">{error}</p>
             </div>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => handleRefresh(false)}
-          >
-            Try again
-          </button>
+          {!readOnly && tripId && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleRefresh}
+            >
+              Try again
+            </button>
+          )}
         </div>
       ) : !weather || !weather.available ? (
         <div className="tf-weather__fallback">
@@ -93,11 +120,11 @@ export default function WeatherCard({ destination, readOnly = false }) {
               </p>
             </div>
           </div>
-          {!readOnly && (
+          {!readOnly && tripId && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => handleRefresh(false)}
+              onClick={handleRefresh}
             >
               Retry weather
             </button>
@@ -108,7 +135,7 @@ export default function WeatherCard({ destination, readOnly = false }) {
           <div className="tf-weather__current">
             <div className="tf-weather__temp-group">
               <span className="tf-weather__sun-pill" aria-hidden="true">
-                <SunIcon size={18} />
+                <WeatherGlyph icon={weather.icon} size={18} />
               </span>
               <span className="tf-weather__temp">{weather.temperatureC}°C</span>
               <div>
@@ -125,31 +152,39 @@ export default function WeatherCard({ destination, readOnly = false }) {
           </div>
 
           {weather.outlook?.length > 0 && (
-            <div className="tf-weather__outlook">
-              {weather.outlook.map((day) => (
-                <div key={day.day} className="tf-weather__day">
-                  <span className="tf-weather__day-name">{day.day}</span>
-                  <span className="tf-weather__day-range">
-                    {day.highC}° / {day.lowC}°
-                  </span>
-                  <span className="tf-weather__day-summary">{day.summary}</span>
-                </div>
-              ))}
+            <div className="tf-weather__outlook" aria-label="5-day weather outlook">
+              {weather.outlook.map((day) => {
+                const maxTemp = day.tempMax ?? day.highC;
+                const minTemp = day.tempMin ?? day.lowC;
+                const rain = day.precipitationChance;
+                return (
+                  <div key={day.date || day.day} className="tf-weather__day">
+                    <div className="tf-weather__day-head">
+                      <span className="tf-weather__day-name">{day.day}</span>
+                      <span className="tf-weather__day-icon" aria-hidden="true">
+                        <WeatherGlyph icon={day.icon} size={14} />
+                      </span>
+                    </div>
+                    <span className="tf-weather__day-range">
+                      {maxTemp}° / {minTemp}°
+                    </span>
+                    <span className="tf-weather__day-summary">
+                      {day.condition || day.summary}
+                    </span>
+                    {rain !== undefined && (
+                      <span className="tf-weather__day-rain">Rain {rain}%</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
-        </div>
-      )}
 
-      {!readOnly && !loading && !error && weather && weather.available && (
-        <div className="tf-weather__footer">
-          <span className="tf-weather__footer-note">Weather preview data</span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => handleRefresh(!forceFallback)}
-          >
-            Test fallback state
-          </button>
+          <div className="tf-weather__footer">
+            <span className="tf-weather__footer-note">
+              5-day outlook · Powered by Open-Meteo
+            </span>
+          </div>
         </div>
       )}
     </Card>

@@ -213,7 +213,7 @@ export default function TripOverviewPage() {
           coordinates={trip.coordinates}
           activities={activities}
         />
-        <WeatherCard destination={trip.destination} />
+        <WeatherCard tripId={trip.id} destination={trip.destination} />
       </div>
 
       <Card

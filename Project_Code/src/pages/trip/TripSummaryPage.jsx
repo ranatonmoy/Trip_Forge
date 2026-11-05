@@ -146,7 +146,7 @@ export default function TripSummaryPage() {
           activities={data.itinerary}
           compact
         />
-        <WeatherCard destination={trip.destination} readOnly />
+        <WeatherCard tripId={trip.id} destination={trip.destination} readOnly />
       </div>
 
       <Card
