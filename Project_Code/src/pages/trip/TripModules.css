@@ -869,3 +869,34 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Drag-and-drop itinerary reordering */
+.tf-activity-card--draggable {
+  cursor: grab;
+  transition: opacity 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tf-activity-card--draggable:active {
+  cursor: grabbing;
+}
+
+.tf-activity-card--draggable.is-dragging {
+  opacity: 0.45;
+}
+
+.tf-activity-card--draggable.is-drop-target {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.tf-day-col.is-drop-target {
+  border-color: var(--accent-primary);
+}
+
+.tf-activity-card__drag-handle {
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--text-muted);
+  user-select: none;
+}

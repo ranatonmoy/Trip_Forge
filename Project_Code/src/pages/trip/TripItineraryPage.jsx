@@ -5,6 +5,7 @@ import {
   deleteActivity,
   getItinerary,
   reorderDayActivity,
+  reorderItineraryActivities,
   updateActivity,
 } from '../../api/itineraryApi';
 import EmbeddedGoogleMap from '../../components/EmbeddedGoogleMap';
@@ -44,6 +45,7 @@ export default function TripItineraryPage() {
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reorderError, setReorderError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -52,6 +54,10 @@ export default function TripItineraryPage() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [mapModalActivity, setMapModalActivity] = useState(null);
+
+  const [draggedId, setDraggedId] = useState(null);
+  const [dragOverId, setDragOverId] = useState(null);
+  const [dragOverDay, setDragOverDay] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -157,6 +163,7 @@ export default function TripItineraryPage() {
   }
 
   async function handleReorder(dayNumber, activityId, direction) {
+    setReorderError('');
     try {
       const updatedList = await reorderDayActivity(
         trip.id,
@@ -165,8 +172,66 @@ export default function TripItineraryPage() {
         direction
       );
       setActivities(updatedList);
-    } catch {
-      // Keep UI safe
+    } catch (err) {
+      setReorderError(err.message || 'Could not reorder activity.');
+    }
+  }
+
+  function handleDragStart(event, activityId) {
+    setDraggedId(activityId);
+    setReorderError('');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', activityId);
+  }
+
+  function handleDragEnd() {
+    setDraggedId(null);
+    setDragOverId(null);
+    setDragOverDay(null);
+  }
+
+  async function commitDragReorder(sourceId, targetDayNumber, targetActivityId = null) {
+    if (!sourceId || sourceId === targetActivityId) return;
+
+    const previous = activities;
+    const draggedItem = previous.find((item) => item.id === sourceId);
+    if (!draggedItem) return;
+
+    const remaining = previous.filter((item) => item.id !== sourceId);
+    const updatedItem = { ...draggedItem, day: targetDayNumber };
+
+    const targetDayItems = remaining.filter((item) => item.day === targetDayNumber);
+    const insertIndex = targetActivityId
+      ? targetDayItems.findIndex((item) => item.id === targetActivityId)
+      : targetDayItems.length;
+
+    const nextTargetDayItems = [...targetDayItems];
+    if (insertIndex >= 0) {
+      nextTargetDayItems.splice(insertIndex, 0, updatedItem);
+    } else {
+      nextTargetDayItems.push(updatedItem);
+    }
+
+    const otherDayItems = remaining.filter((item) => item.day !== targetDayNumber);
+    const optimistic = [
+      ...otherDayItems,
+      ...nextTargetDayItems.map((item, idx) => ({ ...item, sortOrder: idx })),
+    ];
+
+    setActivities(optimistic);
+    setReorderError('');
+
+    try {
+      const synced = await reorderItineraryActivities(trip.id, {
+        day: targetDayNumber,
+        orderedIds: nextTargetDayItems.map((item) => item.id),
+      });
+      if (Array.isArray(synced)) {
+        setActivities(synced);
+      }
+    } catch (err) {
+      setActivities(previous);
+      setReorderError(err.message || 'Could not save new activity order. Reverted.');
     }
   }
 
@@ -184,7 +249,7 @@ export default function TripItineraryPage() {
         <div>
           <h1 className="tf-mod-title">Itinerary</h1>
           <p className="tf-mod-subtitle">
-            Day-by-day shared schedule. Every member can add, edit, or reorder plans.
+            Day-by-day shared schedule. Drag and drop cards or use arrows to reorder plans.
           </p>
         </div>
 
@@ -200,6 +265,12 @@ export default function TripItineraryPage() {
           </button>
         </div>
       </div>
+
+      {reorderError && (
+        <div className="form-error" role="alert">
+          {reorderError}
+        </div>
+      )}
 
       {loading ? (
         <Loader label="Loading day-wise itinerary..." />
@@ -235,9 +306,24 @@ export default function TripItineraryPage() {
             {days.map((day) => {
               const dayItems = activities.filter((item) => item.day === day.dayNumber);
               const dayCost = dayItems.reduce((sum, item) => sum + Number(item.cost || 0), 0);
+              const isDayDropTarget = dragOverDay === day.dayNumber && draggedId !== null;
 
               return (
-                <section key={day.dayNumber} className="tf-day-col" aria-label={day.label}>
+                <section
+                  key={day.dayNumber}
+                  className={`tf-day-col${isDayDropTarget ? ' is-drop-target' : ''}`}
+                  aria-label={day.label}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    if (dragOverDay !== day.dayNumber) setDragOverDay(day.dayNumber);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const sourceId = draggedId || event.dataTransfer.getData('text/plain');
+                    handleDragEnd();
+                    commitDragReorder(sourceId, day.dayNumber, null);
+                  }}
+                >
                   <div className="tf-day-col__header">
                     <div>
                       <h2 className="tf-day-col__title">{day.label}</h2>
@@ -257,94 +343,126 @@ export default function TripItineraryPage() {
                   <div className="tf-day-col__body">
                     {dayItems.length === 0 ? (
                       <div className="tf-day-col__empty">
-                        No activities planned for {day.label}.
+                        No activities planned for {day.label}. Drag an activity here or click Add.
                       </div>
                     ) : (
-                      dayItems.map((item, idx) => (
-                        <article key={item.id} className="tf-activity-card">
-                          <div className="tf-activity-card__top">
-                            <span className="inline-actions" style={{ gap: '4px' }}>
-                              <ClockIcon size={13} />
-                              {item.time || 'TBD'}
-                            </span>
-                            <span>{formatCurrency(item.cost)}</span>
-                          </div>
+                      dayItems.map((item, idx) => {
+                        const isDragging = draggedId === item.id;
+                        const isOver = dragOverId === item.id && draggedId !== item.id;
+                        return (
+                          <article
+                            key={item.id}
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, item.id)}
+                            onDragEnd={handleDragEnd}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (dragOverId !== item.id) setDragOverId(item.id);
+                              if (dragOverDay !== day.dayNumber) setDragOverDay(day.dayNumber);
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+                              handleDragEnd();
+                              commitDragReorder(sourceId, day.dayNumber, item.id);
+                            }}
+                            className={`tf-activity-card tf-activity-card--draggable${
+                              isDragging ? ' is-dragging' : ''
+                            }${isOver ? ' is-drop-target' : ''}`}
+                          >
+                            <div className="tf-activity-card__top">
+                              <span className="inline-actions" style={{ gap: '6px' }}>
+                                <span
+                                  className="tf-activity-card__drag-handle"
+                                  aria-hidden="true"
+                                  title="Drag to reorder"
+                                >
+                                  ⋮⋮
+                                </span>
+                                <ClockIcon size={13} />
+                                {item.time || 'TBD'}
+                              </span>
+                              <span>{formatCurrency(item.cost)}</span>
+                            </div>
 
-                          <h3 className="tf-activity-card__title">{item.title}</h3>
+                            <h3 className="tf-activity-card__title">{item.title}</h3>
 
-                          {item.location && (
-                            <p className="tf-activity-card__meta">
-                              <MapPinIcon size={13} />
-                              <span>{item.location}</span>
-                            </p>
-                          )}
+                            {item.location && (
+                              <p className="tf-activity-card__meta">
+                                <MapPinIcon size={13} />
+                                <span>{item.location}</span>
+                              </p>
+                            )}
 
-                          {item.notes && (
-                            <p className="tf-activity-card__notes">{item.notes}</p>
-                          )}
+                            {item.notes && (
+                              <p className="tf-activity-card__notes">{item.notes}</p>
+                            )}
 
-                          <div className="tf-activity-card__actions">
-                            <div className="inline-actions" style={{ gap: '2px' }}>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm btn-icon"
-                                onClick={() =>
-                                  handleReorder(day.dayNumber, item.id, 'up')
-                                }
-                                disabled={idx === 0}
-                                aria-label="Move activity up"
-                                title="Move up"
-                              >
-                                <ChevronUpIcon size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm btn-icon"
-                                onClick={() =>
-                                  handleReorder(day.dayNumber, item.id, 'down')
-                                }
-                                disabled={idx === dayItems.length - 1}
-                                aria-label="Move activity down"
-                                title="Move down"
-                              >
-                                <ChevronDownIcon size={14} />
-                              </button>
-                              {item.location && (
+                            <div className="tf-activity-card__actions">
+                              <div className="inline-actions" style={{ gap: '2px' }}>
                                 <button
                                   type="button"
-                                  className="btn btn-ghost btn-sm"
-                                  onClick={() => setMapModalActivity(item)}
-                                  title="View on Google Maps"
+                                  className="btn btn-ghost btn-sm btn-icon"
+                                  onClick={() =>
+                                    handleReorder(day.dayNumber, item.id, 'up')
+                                  }
+                                  disabled={idx === 0}
+                                  aria-label="Move activity up"
+                                  title="Move up"
                                 >
-                                  <MapPinIcon size={13} />
-                                  View on map
+                                  <ChevronUpIcon size={14} />
                                 </button>
-                              )}
-                            </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm btn-icon"
+                                  onClick={() =>
+                                    handleReorder(day.dayNumber, item.id, 'down')
+                                  }
+                                  disabled={idx === dayItems.length - 1}
+                                  aria-label="Move activity down"
+                                  title="Move down"
+                                >
+                                  <ChevronDownIcon size={14} />
+                                </button>
+                                {item.location && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() => setMapModalActivity(item)}
+                                    title="View on Google Maps"
+                                  >
+                                    <MapPinIcon size={13} />
+                                    View on map
+                                  </button>
+                                )}
+                              </div>
 
-                            <div className="inline-actions" style={{ gap: '2px' }}>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm btn-icon"
-                                onClick={() => openEditModal(item)}
-                                aria-label={`Edit ${item.title}`}
-                                title="Edit"
-                              >
-                                <EditIcon size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm btn-icon"
-                                onClick={() => handleDelete(item.id)}
-                                aria-label={`Delete ${item.title}`}
-                                title="Delete"
-                              >
-                                <TrashIcon size={14} />
-                              </button>
+                              <div className="inline-actions" style={{ gap: '2px' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm btn-icon"
+                                  onClick={() => openEditModal(item)}
+                                  aria-label={`Edit ${item.title}`}
+                                  title="Edit"
+                                >
+                                  <EditIcon size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm btn-icon"
+                                  onClick={() => handleDelete(item.id)}
+                                  aria-label={`Delete ${item.title}`}
+                                  title="Delete"
+                                >
+                                  <TrashIcon size={14} />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        </article>
-                      ))
+                          </article>
+                        );
+                      })
                     )}
                   </div>
 
