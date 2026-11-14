@@ -16,6 +16,7 @@ export function safeTrip(row) {
     endDate: row.end_date, budget: paiseToBd(row.budget_paise), description: row.description,
     inviteCode: row.invite_code, createdBy: row.created_by,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+    isPublic: Boolean(row.is_public), shareToken: row.share_token || null,
     coordinates: row.latitude != null ? { lat: Number(row.latitude), lng: Number(row.longitude) } : null };
 }
 export async function enrichTrip(tripId, userId) {

@@ -14,6 +14,7 @@ import discussionRoutes from './routes/discussionRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
 import summaryRoutes from './routes/summaryRoutes.js';
+import shareRoutes from './routes/shareRoutes.js';
 import { errorHandler, notFound } from './middleware/index.js';
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json());
 app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
 app.use('/api/auth', authRoutes);
+app.use('/api', shareRoutes);
 app.use('/api', tripRoutes);
 app.use('/api', memberRoutes);
 app.use('/api', itineraryRoutes);
