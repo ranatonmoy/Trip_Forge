@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { getItinerary } from '../../api/itineraryApi';
+import { updateTripSharing } from '../../api/shareApi';
 import { deleteTrip, getRecentUpdates, updateTrip } from '../../api/tripsApi';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
@@ -46,6 +47,11 @@ export default function TripOverviewPage() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareSaving, setShareSaving] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -130,6 +136,50 @@ export default function TripOverviewPage() {
     }
   }
 
+  const shareUrl =
+    trip.isPublic && trip.shareToken && typeof window !== 'undefined'
+      ? `${window.location.origin}/shared/${trip.shareToken}`
+      : '';
+
+  async function handleToggleShare(nextIsPublic) {
+    setShareSaving(true);
+    setShareError('');
+    setCopiedShareLink(false);
+    try {
+      await updateTripSharing(trip.id, { isPublic: nextIsPublic });
+      await refreshTrip();
+    } catch (err) {
+      setShareError(err.message || 'Could not update share settings.');
+    } finally {
+      setShareSaving(false);
+    }
+  }
+
+  async function handleRegenerateShareLink() {
+    setShareSaving(true);
+    setShareError('');
+    setCopiedShareLink(false);
+    try {
+      await updateTripSharing(trip.id, { isPublic: true, regenerate: true });
+      await refreshTrip();
+    } catch (err) {
+      setShareError(err.message || 'Could not regenerate share link.');
+    } finally {
+      setShareSaving(false);
+    }
+  }
+
+  async function handleCopyShareUrl() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShareLink(true);
+      setTimeout(() => setCopiedShareLink(false), 2500);
+    } catch {
+      setShareError('Copy failed. Please select and copy the link manually.');
+    }
+  }
+
   const dayCount = getTripDays(trip.startDate, trip.endDate).length;
 
   return (
@@ -158,7 +208,18 @@ export default function TripOverviewPage() {
               </p>
             </div>
 
-            <div className="inline-actions">
+            <div className="inline-actions no-print">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setShareError('');
+                  setCopiedShareLink(false);
+                  setShareOpen(true);
+                }}
+              >
+                {trip.isPublic ? 'Sharing: On' : 'Share trip'}
+              </button>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -353,6 +414,91 @@ export default function TripOverviewPage() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Share read-only trip link"
+        subtitle="Anyone with this link can view the itinerary, map, weather, and summary without signing in."
+      >
+        <div className="form-stack">
+          {shareError && (
+            <div className="form-error" role="alert">
+              {shareError}
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 'var(--space-3)',
+              padding: 'var(--space-3)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 'var(--radius-md)',
+            }}
+          >
+            <div>
+              <strong style={{ fontSize: 'var(--text-sm)' }}>Public read-only access</strong>
+              <p className="muted-text" style={{ fontSize: 'var(--text-xs)', marginTop: '2px' }}>
+                {trip.isPublic
+                  ? 'Active — private emails and invite codes stay hidden.'
+                  : 'Disabled — only approved trip members can view this workspace.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`btn btn-sm ${trip.isPublic ? 'btn-secondary' : 'btn-primary'}`}
+              disabled={shareSaving}
+              onClick={() => handleToggleShare(!trip.isPublic)}
+            >
+              {shareSaving ? 'Updating...' : trip.isPublic ? 'Disable link' : 'Enable sharing'}
+            </button>
+          </div>
+
+          {trip.isPublic && shareUrl && (
+            <div className="form-field">
+              <label htmlFor="share-trip-url" className="form-label">
+                Shareable URL
+              </label>
+              <input
+                id="share-trip-url"
+                type="text"
+                readOnly
+                className="form-input"
+                value={shareUrl}
+                onFocus={(e) => e.target.select()}
+              />
+              <div className="inline-actions" style={{ marginTop: 'var(--space-2)' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={handleCopyShareUrl}
+                >
+                  {copiedShareLink ? 'Copied!' : 'Copy link'}
+                </button>
+                <a
+                  href={shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-sm"
+                >
+                  Open preview
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={shareSaving}
+                  onClick={handleRegenerateShareLink}
+                >
+                  Regenerate link
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </Modal>
 
       <Modal

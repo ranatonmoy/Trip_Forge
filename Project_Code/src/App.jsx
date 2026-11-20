@@ -11,6 +11,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import SettingsPage from './pages/SettingsPage';
+import SharedTripPage from './pages/SharedTripPage';
 import TripDiscussionPage from './pages/trip/TripDiscussionPage';
 import TripExpensesPage from './pages/trip/TripExpensesPage';
 import TripIdeasPage from './pages/trip/TripIdeasPage';
@@ -61,6 +62,7 @@ export default function App() {
               }
             />
             <Route path="/map" element={<BangladeshMapPage />} />
+            <Route path="/shared/:token" element={<SharedTripPage />} />
             <Route
               path="/trips/new"
               element={
