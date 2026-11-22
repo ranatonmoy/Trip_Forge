@@ -22,6 +22,7 @@ import {
 } from '../components/Icons';
 import Loader from '../components/Loader';
 import Modal from '../components/Modal';
+import TemplatePickerSection from '../components/TemplatePickerSection';
 import { DestinationCover, MemberAvatarStack } from '../components/TropicalVisuals';
 import { useAuth } from '../context/useAuth';
 import { useLanguage } from '../context/useLanguage';
@@ -463,6 +464,7 @@ export default function DashboardPage() {
           </form>
         )}
       </Modal>
+          <TemplatePickerSection />
     </main>
   );
 }
