@@ -1,0 +1,104 @@
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  /* Hide navigation chrome, sidebars, modals, and interactive controls */
+  header,
+  nav,
+  aside,
+  .tf-navbar,
+  .tf-sidebar,
+  .tf-workspace__sidebar,
+  .tf-modal-backdrop,
+  .no-print,
+  .tf-activity-card__actions,
+  .tf-activity-card__drag-handle,
+  .tf-gmap__footer,
+  .tf-weather__footer,
+  button {
+    display: none !important;
+  }
+
+  /* Expand main workspace to full page width */
+  .container,
+  .page-section,
+  .tf-workspace,
+  .tf-workspace__content,
+  .tf-shared-page {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  /* Clean white-paper surface resets */
+  .tf-card,
+  .tf-overview-hero,
+  .tf-fact-box,
+  .tf-day-col,
+  .tf-activity-card,
+  .tf-shared-day,
+  .tf-weather__current,
+  .tf-weather__day {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tf-mod-title,
+  .tf-mod-subtitle,
+  .tf-fact-label,
+  .tf-fact-value,
+  .tf-day-col__title,
+  .tf-day-col__date,
+  .tf-activity-card__title,
+  .tf-activity-card__meta,
+  .tf-activity-card__notes,
+  .tf-overview-desc,
+  .tf-weather__temp,
+  .tf-weather__condition,
+  .tf-weather__location,
+  .tf-weather__metrics,
+  .tf-weather__day-name,
+  .tf-weather__day-range,
+  .tf-weather__day-summary,
+  .muted-text {
+    color: #111827 !important;
+  }
+
+  .tf-two-col,
+  .tf-itinerary-columns {
+    display: block !important;
+  }
+
+  .tf-day-col,
+  .tf-card,
+  .tf-overview-hero {
+    margin-bottom: 12px !important;
+  }
+
+  /* Keep iframes compact or hidden if blank in print engines */
+  .tf-gmap__frame-wrap {
+    max-height: 180px !important;
+  }
+
+  a {
+    color: #111827 !important;
+    text-decoration: none !important;
+  }
+}

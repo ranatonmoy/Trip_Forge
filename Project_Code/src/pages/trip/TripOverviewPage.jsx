@@ -212,6 +212,13 @@ export default function TripOverviewPage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
+                onClick={() => window.print()}
+              >
+                Export PDF / Print
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setShareError('');
                   setCopiedShareLink(false);
