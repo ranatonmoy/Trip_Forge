@@ -20,9 +20,23 @@ import { errorHandler, notFound } from './middleware/index.js';
 
 const app = express();
 app.use(helmet());
-app.use(cors({ origin: env.clientOrigin }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
-app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
+
+const healthHandler = (_req, res) => res.status(200).json({ success: true, data: { status: 'ok' } });
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
+
 app.use('/api/auth', authRoutes);
 app.use('/api', shareRoutes);
 app.use('/api', templateRoutes);
