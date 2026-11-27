@@ -7,11 +7,17 @@ import * as controller from '../controllers/itineraryController.js';
 const router = Router();
 router.use(auth);
 
-const reorderSchema = z.object({
-  day: z.coerce.number().int().positive(),
-  activityId: z.string(),
-  direction: z.enum(['up', 'down']),
-});
+const reorderSchema = z.union([
+  z.object({
+    day: z.coerce.number().int().positive().optional(),
+    orderedIds: z.array(z.string().min(1)).min(1),
+  }),
+  z.object({
+    day: z.coerce.number().int().positive(),
+    activityId: z.string().min(1),
+    direction: z.enum(['up', 'down']),
+  }),
+]);
 
 router.get('/trips/:tripId/itinerary', tripMember, controller.list);
 router.post('/trips/:tripId/itinerary', tripMember, validate(activitySchema), controller.add);
