@@ -14,5 +14,6 @@ export const env = {
   clientOrigin: corsOrigins[0] || 'http://localhost:5173',
   jwtSecret: process.env.JWT_SECRET || 'development-only-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  databaseUrl: process.env.DATABASE_URL || '',
   dbFilename: process.env.DB_FILENAME || './data/tripforge.sqlite',
 };
