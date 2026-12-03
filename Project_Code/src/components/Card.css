@@ -4,7 +4,10 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card), var(--shadow-bevel);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-smooth),
+    transform var(--transition-smooth);
 }
 
 .tf-card--default {
@@ -22,7 +25,12 @@
 .tf-card--interactive:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-lift), var(--shadow-bevel);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.tf-card--interactive:active {
+  transform: translateY(0) scale(0.995);
+  transition-duration: var(--duration-instant);
 }
 
 .tf-card__header {

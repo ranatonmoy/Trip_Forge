@@ -31,7 +31,11 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-smooth),
+    transform var(--transition-smooth);
 }
 
 .tf-settings__theme-option:hover {
@@ -130,7 +134,9 @@
   inset: 0;
   background-color: var(--progress-track);
   border: 1px solid var(--border-strong);
-  transition: var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
   border-radius: var(--radius-full);
 }
 
@@ -142,7 +148,9 @@
   left: 3px;
   bottom: 3px;
   background-color: var(--color-white);
-  transition: var(--transition-fast);
+  transition:
+    transform var(--transition-spring),
+    box-shadow var(--transition-fast);
   border-radius: var(--radius-full);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }

@@ -135,7 +135,18 @@
   --sidebar-width: 240px;
 
   /* Motion */
-  --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+
+  --duration-instant: 110ms;
+  --duration-fast: 170ms;
+  --duration-normal: 240ms;
+  --duration-slow: 340ms;
+
+  --transition-fast: var(--duration-fast) var(--ease-out-expo);
+  --transition-smooth: var(--duration-normal) var(--ease-out-expo);
+  --transition-spring: var(--duration-fast) var(--ease-spring);
 
   color-scheme: light;
 }

@@ -148,7 +148,7 @@
     color var(--transition-fast),
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    transform 0.1s ease;
+    transform var(--duration-instant) var(--ease-out-quart);
 }
 
 .tf-navbar__lang-btn:hover {
@@ -224,6 +224,18 @@
   padding-bottom: var(--space-4);
   border-top: 1px solid var(--border-color);
   background-color: var(--bg-surface);
+  animation: tf-drawer-in-down var(--duration-normal) var(--ease-out-expo);
+}
+
+@keyframes tf-drawer-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .tf-navbar__mobile-links {
@@ -239,6 +251,10 @@
   font-weight: var(--weight-medium);
   color: var(--text-primary);
   border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .tf-navbar__mobile-link.active {

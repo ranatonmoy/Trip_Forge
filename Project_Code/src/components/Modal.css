@@ -7,6 +7,9 @@
   justify-content: center;
   padding: var(--space-4);
   background-color: var(--bg-overlay);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: tf-backdrop-in var(--duration-fast) var(--ease-out-quart);
 }
 
 .tf-modal {
@@ -17,6 +20,19 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-overlay);
+  will-change: transform, opacity;
+  animation: tf-modal-in var(--duration-normal) var(--ease-out-expo);
+}
+
+@keyframes tf-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .tf-modal--sm {

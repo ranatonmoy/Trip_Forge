@@ -25,7 +25,8 @@
   border: 2px solid var(--border-color);
   border-top-color: var(--text-primary);
   border-radius: 50%;
-  animation: tf-spin 0.7s linear infinite;
+  animation: tf-spin 0.68s linear infinite;
+  will-change: transform;
   flex-shrink: 0;
 }
 

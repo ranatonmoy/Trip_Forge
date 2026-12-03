@@ -77,14 +77,19 @@
   overflow: hidden;
   transition:
     border-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+    box-shadow var(--transition-smooth),
+    transform var(--transition-smooth);
 }
 
 .tf-trip-card:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-lift), var(--shadow-bevel);
   transform: translateY(-2px);
+}
+
+.tf-trip-card:active {
+  transform: translateY(0) scale(0.995);
+  transition-duration: var(--duration-instant);
 }
 
 .tf-trip-card__cover-top {
@@ -125,7 +130,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    transform var(--transition-spring),
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 [data-theme="dark"] .tf-trip-card__arrow {

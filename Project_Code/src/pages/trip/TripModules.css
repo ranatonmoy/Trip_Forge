@@ -280,14 +280,16 @@
   flex-direction: column;
   gap: 6px;
   transition:
-    transform var(--transition-fast),
-    border-color var(--transition-fast);
+    transform var(--transition-smooth),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-smooth);
 }
 
 .tf-activity-card:hover {
   transform: translateY(-1px);
   border-color: var(--border-strong);
   border-left-color: var(--accent-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .tf-activity-card__top {
@@ -395,12 +397,17 @@
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast),
-    border-color var(--transition-fast);
+    border-color var(--transition-fast),
+    transform var(--duration-instant) var(--ease-out-quart);
 }
 
 .tf-vote-btn:hover {
   background-color: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.tf-vote-btn:active {
+  transform: scale(0.96);
 }
 
 .tf-vote-btn--active {
@@ -470,12 +477,17 @@
   justify-content: space-between;
   transition:
     border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    background-color var(--transition-fast),
+    transform var(--duration-instant) var(--ease-out-quart);
 }
 
 .tf-poll-option-btn:hover {
   border-color: var(--text-primary);
   background-color: var(--bg-hover);
+}
+
+.tf-poll-option-btn:active {
+  transform: scale(0.99);
 }
 
 .tf-poll-result {
@@ -873,7 +885,11 @@
 /* Drag-and-drop itinerary reordering */
 .tf-activity-card--draggable {
   cursor: grab;
-  transition: opacity 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    opacity var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .tf-activity-card--draggable:active {
