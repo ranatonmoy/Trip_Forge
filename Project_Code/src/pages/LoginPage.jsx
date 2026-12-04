@@ -25,17 +25,6 @@ export default function LoginPage() {
     return <Navigate to={from} replace />;
   }
 
-  function handleFillDemo(account = 'joy') {
-    if (account === 'tonmoy') {
-      setEmail('ranatonmoy33@gmail.com');
-      setPassword('tonmoy1234');
-    } else {
-      setEmail('bijoyhasan1612@gmail.com');
-      setPassword('@1111111');
-    }
-    setError('');
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
@@ -115,36 +104,6 @@ export default function LoginPage() {
                 {submitting ? t('common.loading', 'Signing in...') : t('auth.signInBtn', 'Sign in')}
               </button>
             </form>
-
-            <div className="tf-auth-demo-box">
-              <div className="tf-auth-demo-row">
-                <div>
-                  <p className="tf-auth-demo-title">Demo account · Joy</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => handleFillDemo('joy')}
-                >
-                  Fill credentials
-                </button>
-              </div>
-
-              <div className="tf-auth-demo-divider" />
-
-              <div className="tf-auth-demo-row">
-                <div>
-                  <p className="tf-auth-demo-title">Demo account · Tonmoy</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => handleFillDemo('tonmoy')}
-                >
-                  Fill credentials
-                </button>
-              </div>
-            </div>
 
             <p className="tf-auth-switch">
               Don&apos;t have an account?{' '}
