@@ -16,11 +16,14 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const fromLocation = location.state?.from;
+  const from = fromLocation?.pathname
+    ? `${fromLocation.pathname}${fromLocation.search || ''}${fromLocation.hash || ''}`
+    : '/dashboard';
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  if (isAuthenticated) {
+    return <Navigate to={from} replace />;
+  }
 
   function handleFillDemo(account = 'joy') {
     if (account === 'tonmoy') {
@@ -117,8 +120,6 @@ export default function LoginPage() {
               <div className="tf-auth-demo-row">
                 <div>
                   <p className="tf-auth-demo-title">Demo account · Joy</p>
-                  <p className="tf-auth-demo-creds">
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -134,8 +135,6 @@ export default function LoginPage() {
               <div className="tf-auth-demo-row">
                 <div>
                   <p className="tf-auth-demo-title">Demo account · Tonmoy</p>
-                  <p className="tf-auth-demo-creds">
-                  </p>
                 </div>
                 <button
                   type="button"

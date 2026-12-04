@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { createTrip } from "../api/tripsApi";
 import Card from "../components/Card";
 import { ArrowLeftIcon } from "../components/Icons";
@@ -12,9 +12,11 @@ export default function CreateTripPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialDestination = searchParams.get("destination") || "";
 
   const [name, setName] = useState("");
-  const [destination, setDestination] = useState("");
+  const [destination, setDestination] = useState(initialDestination);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [budget, setBudget] = useState("");
@@ -81,7 +83,10 @@ export default function CreateTripPage() {
 
         <div className="page-header" style={{ marginBottom: "var(--space-5)" }}>
           <div>
-            <h1 className="page-title">{t("createTrip.title", "Create a new trip")}</h1>
+            <h1 className="page-title">
+              {t("createTrip.title", "Forge a new")}{" "}
+              <em className="serif-accent">{t("createTrip.titleAccent", "shared trip")}</em>
+            </h1>
             <p className="page-subtitle">
               {t(
                 "createTrip.subtitle",
@@ -139,7 +144,10 @@ export default function CreateTripPage() {
                   type="date"
                   className="form-input"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    if (error) setError("");
+                  }}
                   required
                 />
               </div>
@@ -154,7 +162,10 @@ export default function CreateTripPage() {
                   className="form-input"
                   min={startDate || undefined}
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    if (error) setError("");
+                  }}
                   required
                 />
                 {dateRangeInvalid && (

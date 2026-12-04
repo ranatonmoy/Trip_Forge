@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { getUnreadNotificationCount } from "../api/notificationsApi";
+import { getNotifications } from "../api/notificationsApi";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
 import { getInitials } from "../utils/formatters";
+import { filterNotificationsByPrefs } from "../utils/notificationPrefs";
 import { BellIcon, BrandIcon, CloseIcon, MenuIcon, TranslateIcon } from "./Icons";
 import NotificationsPanel from "./NotificationsPanel";
 import "./Navbar.css";
@@ -25,8 +26,8 @@ export default function Navbar() {
     let active = true;
     async function fetchCount() {
       try {
-        const count = await getUnreadNotificationCount();
-        if (active) setUnreadCount(count);
+        const list = filterNotificationsByPrefs(await getNotifications());
+        if (active) setUnreadCount(list.filter((n) => !n.read).length);
       } catch {
         // Keep count resilient
       }

@@ -1,6 +1,7 @@
 import db from '../config/db.js';
 import ApiError from '../utils/apiError.js';
-import { generateInviteCode } from '../utils/inviteCode.js';
+import { generateUniqueInviteCode } from '../utils/inviteCode.js';
+import { toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
 import { ok } from '../utils/response.js';
 import * as memberService from '../services/memberService.js';
@@ -33,7 +34,7 @@ export async function listMyJoinRequests(req, res) {
       name: x.name,
       email: x.email,
       status: x.status,
-      requestedAt: x.requested_at,
+      requestedAt: toIsoTimestamp(x.requested_at),
     }))
   );
 }
@@ -68,7 +69,7 @@ export async function rejectJoinRequest(req, res) {
 export async function regenerateInviteCode(req, res) {
   const trip = await db('trips').where({ id: req.params.tripId }).first();
   if (!trip) throw new ApiError(404, 'Trip not found.', 'NOT_FOUND');
-  const code = generateInviteCode(trip.destination);
+  const code = await generateUniqueInviteCode(trip.destination);
   await db('trips').where({ id: req.params.tripId }).update({ invite_code: code });
   await notify({
     tripId: req.params.tripId,

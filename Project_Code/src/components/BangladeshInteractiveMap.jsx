@@ -192,7 +192,7 @@ export default function BangladeshInteractiveMap({
                   {/* Hover or selected floating label */}
                   {(isHovered || isSelected) && (
                     <div
-                      id={tooltipId}
+                      id={`${tooltipId}-${district.id}`}
                       className="tf-bd-pin-tooltip"
                       role="tooltip"
                     >

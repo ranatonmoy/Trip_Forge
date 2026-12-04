@@ -163,3 +163,19 @@
 .tf-switch input:checked + .tf-switch__slider::before {
   transform: translateX(20px);
 }
+
+.tf-settings__checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tf-settings__account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

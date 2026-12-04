@@ -125,6 +125,8 @@ export default function BangladeshMapPage() {
             <SearchIcon size={14} />
           </span>
           <input
+            id="map-search-input"
+            name="mapSearch"
             type="search"
             className="form-input tf-map-search__input"
             placeholder={t('map.searchPlaceholder', 'Search district or spot (e.g. Sajek, Inani, Ratargul)...')}
@@ -165,7 +167,7 @@ export default function BangladeshMapPage() {
               <div className="tf-map-sidebar__header">
                 <span>Districts ({filteredDistricts.length})</span>
                 <span className="badge badge-warm" style={{ fontSize: '11px' }}>
-                  {totalPlacesCount} {pluralize(totalPlacesCount, 'attraction')}
+                  {pluralize(totalPlacesCount, 'attraction')}
                 </span>
               </div>
             }

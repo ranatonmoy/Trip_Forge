@@ -32,11 +32,10 @@ export function calculateExpenseSummary(expenses = [], members = []) {
     }
     memberMap.get(expense.payerId).paidCents += amountCents;
 
-    const participants = Array.isArray(expense.participantIds) && expense.participantIds.length > 0
+    const rawParticipants = Array.isArray(expense.participantIds) && expense.participantIds.length > 0
       ? expense.participantIds
       : members.map((m) => m.id);
-
-    if (participants.length === 0) return;
+    const participants = rawParticipants.length > 0 ? rawParticipants : [expense.payerId];
 
     const baseShare = Math.floor(amountCents / participants.length);
     let remainder = amountCents - baseShare * participants.length;
@@ -45,7 +44,7 @@ export function calculateExpenseSummary(expenses = [], members = []) {
       if (!memberMap.has(participantId)) {
         memberMap.set(participantId, {
           memberId: participantId,
-          name: 'Member',
+          name: 'Former member',
           paidCents: 0,
           shareCents: 0,
           netCents: 0,

@@ -3,25 +3,12 @@ import { useNavigate } from "react-router-dom";
 import Card from "../components/Card";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
+import {
+  loadNotificationPrefs,
+  saveNotificationPrefs,
+} from "../utils/notificationPrefs";
 import { applyTheme, getSavedTheme } from "../utils/theme";
 import "./SettingsPage.css";
-
-const PREFS_KEY = "tripforge_notification_prefs";
-
-function loadNotificationPrefs() {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // Ignore storage access errors
-  }
-  return {
-    itinerary: true,
-    ideasAndPolls: true,
-    expenses: true,
-    discussion: true,
-  };
-}
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
@@ -45,11 +32,7 @@ export default function SettingsPage() {
   function handlePrefToggle(key) {
     setPrefs((prev) => {
       const next = { ...prev, [key]: !prev[key] };
-      try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
+      saveNotificationPrefs(next);
       return next;
     });
     setSavedToast(

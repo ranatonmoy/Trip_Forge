@@ -13,7 +13,11 @@ export async function auth(req, _res, next) {
     req.user = user;
     next();
   } catch (err) {
-    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+    if (
+      err.name === 'JsonWebTokenError' ||
+      err.name === 'TokenExpiredError' ||
+      err.name === 'NotBeforeError'
+    ) {
       return next(new ApiError(401, 'Invalid or expired token.', 'UNAUTHORIZED'));
     }
     next(err);

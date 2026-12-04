@@ -11,6 +11,7 @@ import { BellIcon, CheckIcon, RefreshIcon } from '../components/Icons';
 import Loader from '../components/Loader';
 import { useLanguage } from '../context/useLanguage';
 import { formatTimestamp } from '../utils/dateUtils';
+import { filterNotificationsByPrefs } from '../utils/notificationPrefs';
 import './NotificationsPage.css';
 
 export default function NotificationsPage() {
@@ -26,7 +27,7 @@ export default function NotificationsPage() {
 
     async function fetchNotifications() {
       try {
-        const data = await getNotifications();
+        const data = filterNotificationsByPrefs(await getNotifications());
         if (!active) return;
         setItems(data);
         setError('');
@@ -53,9 +54,16 @@ export default function NotificationsPage() {
   async function handleMarkRead(id) {
     try {
       await markNotificationAsRead(id);
-      setItems((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, read: true } : item))
-      );
+      setItems((prev) => {
+        const next = prev.map((item) => (item.id === id ? { ...item, read: true } : item));
+        const nextUnread = next.filter((n) => !n.read).length;
+        window.dispatchEvent(
+          new CustomEvent('tripforge:notifications-updated', {
+            detail: { unreadCount: nextUnread },
+          })
+        );
+        return next;
+      });
     } catch {
       // Resilient fallback
     }
@@ -65,6 +73,11 @@ export default function NotificationsPage() {
     try {
       await markAllNotificationsAsRead();
       setItems((prev) => prev.map((item) => ({ ...item, read: true })));
+      window.dispatchEvent(
+        new CustomEvent('tripforge:notifications-updated', {
+          detail: { unreadCount: 0 },
+        })
+      );
     } catch {
       // Resilient fallback
     }
@@ -83,7 +96,9 @@ export default function NotificationsPage() {
             <p className="page-subtitle">
               {unreadCount > 0
                 ? `${unreadCount} ${t('notifications.unread', 'unread')}.`
-                : t('notifications.empty', 'All caught up.')}
+                : items.length > 0
+                ? t('notifications.allCaughtUp', 'All caught up.')
+                : t('notifications.empty', 'No notifications right now')}
             </p>
           </div>
           <div className="inline-actions">

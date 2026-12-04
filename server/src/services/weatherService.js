@@ -82,14 +82,23 @@ async function resolveCoordinates(destination, latitude, longitude) {
 }
 
 export async function fetchWeatherForDestination({ destination, latitude, longitude }) {
-  const cacheKey = String(destination || '').trim();
-  if (!cacheKey) {
+  const destinationLabel = String(destination || '').trim();
+  if (!destinationLabel) {
     return {
       available: false,
       reason: 'No destination set for this trip.',
       outlook: [],
     };
   }
+
+  const hasCoords =
+    latitude != null &&
+    longitude != null &&
+    Number.isFinite(Number(latitude)) &&
+    Number.isFinite(Number(longitude));
+  const cacheKey = hasCoords
+    ? `${destinationLabel.toLowerCase()}@${Number(latitude).toFixed(3)},${Number(longitude).toFixed(3)}`
+    : destinationLabel.toLowerCase();
 
   const cached = await db('weather_cache')
     .where({ destination: cacheKey })
@@ -105,12 +114,12 @@ export async function fetchWeatherForDestination({ destination, latitude, longit
   }
 
   try {
-    const coords = await resolveCoordinates(cacheKey, latitude, longitude);
+    const coords = await resolveCoordinates(destinationLabel, hasCoords ? latitude : null, hasCoords ? longitude : null);
     if (!coords) {
       return {
         available: false,
-        location: cacheKey,
-        reason: `Could not resolve coordinates for "${cacheKey}".`,
+        location: destinationLabel,
+        reason: `Could not resolve coordinates for "${destinationLabel}".`,
         outlook: [],
       };
     }
@@ -160,7 +169,7 @@ export async function fetchWeatherForDestination({ destination, latitude, longit
     const payload = {
       available: true,
       source: 'open-meteo',
-      location: coords.name || cacheKey,
+      location: coords.name || destinationLabel,
       temperatureC: Math.round(Number(current.temperature_2m ?? 0)),
       feelsLikeC: Math.round(Number(current.apparent_temperature ?? current.temperature_2m ?? 0)),
       condition: currentDesc.condition,
@@ -190,7 +199,7 @@ export async function fetchWeatherForDestination({ destination, latitude, longit
   } catch {
     return {
       available: false,
-      location: cacheKey,
+      location: destinationLabel,
       reason: 'Weather service could not be reached right now. Showing fallback guidance.',
       outlook: [],
     };

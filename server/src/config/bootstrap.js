@@ -13,7 +13,7 @@ export async function bootstrapDatabase() {
 
   const row = await db('users').count({ count: '*' }).first();
   const userCount = Number(row?.count || 0);
-  if (userCount === 0) {
+  if (userCount === 0 && (!env.isProduction || env.seedOnBoot)) {
     await db.seed.run();
     console.log('TripForge database bootstrapped with initial seed data.');
   }

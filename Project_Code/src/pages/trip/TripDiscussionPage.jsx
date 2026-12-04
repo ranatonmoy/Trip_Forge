@@ -33,6 +33,7 @@ export default function TripDiscussionPage() {
   const [replyDrafts, setReplyDrafts] = useState({});
   const [openReplyFor, setOpenReplyFor] = useState(null);
   const [replyingPostId, setReplyingPostId] = useState(null);
+  const [replyError, setReplyError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -97,6 +98,7 @@ export default function TripDiscussionPage() {
     if (!text) return;
 
     setReplyingPostId(postId);
+    setReplyError('');
     try {
       const reply = await addDiscussionReply(trip.id, postId, text, user);
       setPosts((prev) =>
@@ -108,8 +110,8 @@ export default function TripDiscussionPage() {
       );
       setReplyDrafts((prev) => ({ ...prev, [postId]: '' }));
       setOpenReplyFor(null);
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setReplyError(err.message || 'Could not post reply.');
     } finally {
       setReplyingPostId(null);
     }
@@ -171,6 +173,12 @@ export default function TripDiscussionPage() {
           </div>
         </form>
       </Card>
+
+      {replyError && (
+        <div className="form-error" role="alert">
+          {replyError}
+        </div>
+      )}
 
       {loading ? (
         <Loader label="Loading discussion threads..." />

@@ -17,6 +17,9 @@ export default function TripPollsPage() {
   const [polls, setPolls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [votingPollId, setVotingPollId] = useState(null);
+  const [closingPollId, setClosingPollId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -104,20 +107,30 @@ export default function TripPollsPage() {
   }
 
   async function handleVote(pollId, optionId) {
+    if (votingPollId === pollId) return;
+    setVotingPollId(pollId);
+    setActionError('');
     try {
       const updated = await votePoll(trip.id, pollId, optionId, user.id);
       setPolls((prev) => prev.map((p) => (p.id === pollId ? updated : p)));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not submit your vote.');
+    } finally {
+      setVotingPollId(null);
     }
   }
 
   async function handleClosePoll(pollId) {
+    if (closingPollId === pollId) return;
+    setClosingPollId(pollId);
+    setActionError('');
     try {
       const updated = await closePoll(trip.id, pollId, user?.name);
       setPolls((prev) => prev.map((p) => (p.id === pollId ? updated : p)));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not close poll.');
+    } finally {
+      setClosingPollId(null);
     }
   }
 
@@ -143,6 +156,12 @@ export default function TripPollsPage() {
           Create poll
         </button>
       </div>
+
+      {actionError && (
+        <div className="form-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <Loader label="Loading polls..." />
@@ -192,15 +211,17 @@ export default function TripPollsPage() {
                     >
                       {poll.status === 'open' ? 'Open' : 'Closed'}
                     </span>
-                    {poll.status === 'open' && (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleClosePoll(poll.id)}
-                      >
-                        Close poll
-                      </button>
-                    )}
+                    {poll.status === 'open' &&
+                      (trip.userRole === 'Trip Creator' || poll.createdBy === user?.id) && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={closingPollId === poll.id}
+                          onClick={() => handleClosePoll(poll.id)}
+                        >
+                          {closingPollId === poll.id ? 'Closing...' : 'Close poll'}
+                        </button>
+                      )}
                   </div>
                 </div>
 
@@ -217,6 +238,7 @@ export default function TripPollsPage() {
                           key={opt.id}
                           type="button"
                           className="tf-poll-option-btn"
+                          disabled={votingPollId === poll.id}
                           onClick={() => handleVote(poll.id, opt.id)}
                         >
                           <span>{opt.text}</span>

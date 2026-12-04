@@ -71,7 +71,7 @@ export default function LandingPage() {
               <em className="serif-accent tf-hero-serif">
                 {t("landing.titleAccent", "together")}
               </em>
-              .
+              {t("landing.titlePunct", ".")}
             </h1>
 
             <p className="tf-landing__subtitle">
@@ -112,8 +112,12 @@ export default function LandingPage() {
                 height="card"
               >
                 <div className="tf-showcase-card__cover-top">
-                  <span className="tf-cover-pill">01 · ACTIVE</span>
-                  <span className="tf-cover-pill">Dec 18 – Dec 21</span>
+                  <span className="tf-cover-pill">
+                    {t("landing.previewActive", "01 · ACTIVE")}
+                  </span>
+                  <span className="tf-cover-pill">
+                    {t("landing.previewDates", "Dec 18 – Dec 21")}
+                  </span>
                 </div>
               </DestinationCover>
 
@@ -134,7 +138,7 @@ export default function LandingPage() {
                 <div className="tf-showcase-card__widgets">
                   <div className="tf-mini-widget">
                     <div className="tf-mini-widget__row">
-                      <span>Shared budget tracked</span>
+                      <span>{t("landing.previewBudget", "Shared budget tracked")}</span>
                       <strong className="mono-num">৳14,500 / ৳20,000</strong>
                     </div>
                     <div className="progress-track" aria-hidden="true">
@@ -144,8 +148,10 @@ export default function LandingPage() {
 
                   <div className="tf-mini-widget">
                     <div className="tf-mini-widget__row">
-                      <span>Live group consensus</span>
-                      <span className="badge badge-warm">3 of 4 voted</span>
+                      <span>{t("landing.previewConsensus", "Live group consensus")}</span>
+                      <span className="badge badge-warm">
+                        {t("landing.previewVoted", "3 of 4 voted")}
+                      </span>
                     </div>
                     <div className="progress-track" aria-hidden="true">
                       <div
@@ -182,9 +188,17 @@ export default function LandingPage() {
 
       <footer className="tf-landing__footer no-print">
         <div className="container tf-landing__footer-inner">
-          <p>© 2026 TripForge Atelier · Collaborative expedition planning</p>
+          <p>
+            {t(
+              "landing.footerCopy",
+              "© 2026 TripForge Atelier · Collaborative expedition planning",
+            )}
+          </p>
           <p className="muted-text mono-num">
-            Crafted for mindful travel in Bangladesh & beyond
+            {t(
+              "landing.footerSub",
+              "Crafted for mindful travel in Bangladesh & beyond",
+            )}
           </p>
         </div>
       </footer>

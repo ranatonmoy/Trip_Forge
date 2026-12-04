@@ -1,12 +1,38 @@
-export function parseLocalDate(dateStr) {
-  if (!dateStr) return null;
-  const [year, month, day] = dateStr.split('-').map(Number);
-  if (!year || !month || !day) return new Date(dateStr);
-  return new Date(year, month - 1, day);
+export function parseLocalDate(dateValue) {
+  if (dateValue == null || dateValue === '') return null;
+  if (dateValue instanceof Date) {
+    return Number.isNaN(dateValue.getTime()) ? null : dateValue;
+  }
+  if (typeof dateValue === 'number') {
+    const dt = new Date(dateValue);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  if (typeof dateValue === 'string') {
+    const trimmed = dateValue.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const [year, month, day] = trimmed.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    if (/^\d+$/.test(trimmed)) {
+      const dt = new Date(Number(trimmed));
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+    const dt = new Date(trimmed);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  return null;
 }
 
-export function formatShortDate(dateStr) {
-  const date = parseLocalDate(dateStr);
+export function getLocalTodayIso() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function formatShortDate(dateValue) {
+  const date = parseLocalDate(dateValue);
   if (!date || Number.isNaN(date.getTime())) return 'Date TBD';
   return date.toLocaleDateString('en-US', {
     month: 'short',
@@ -14,8 +40,8 @@ export function formatShortDate(dateStr) {
   });
 }
 
-export function formatFullDate(dateStr) {
-  const date = parseLocalDate(dateStr);
+export function formatFullDate(dateValue) {
+  const date = parseLocalDate(dateValue);
   if (!date || Number.isNaN(date.getTime())) return 'Date TBD';
   return date.toLocaleDateString('en-US', {
     month: 'short',
@@ -53,7 +79,7 @@ export function getTripDays(startDate, endDate) {
   const cursor = new Date(start);
   let dayNumber = 1;
 
-  while (cursor <= end && dayNumber <= 30) {
+  while (cursor <= end && dayNumber <= 90) {
     const yyyy = cursor.getFullYear();
     const mm = String(cursor.getMonth() + 1).padStart(2, '0');
     const dd = String(cursor.getDate()).padStart(2, '0');
@@ -82,10 +108,10 @@ export function isEndDateValid(startDate, endDate) {
   return endDate >= startDate;
 }
 
-export function formatTimestamp(isoString) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
+export function formatTimestamp(value) {
+  if (value == null || value === '') return '';
+  const date = parseLocalDate(value);
+  if (!date || Number.isNaN(date.getTime())) return String(value);
   return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -93,4 +119,3 @@ export function formatTimestamp(isoString) {
     minute: '2-digit',
   });
 }
-

@@ -49,6 +49,7 @@ apiClient.interceptors.response.use(
         !window.location.pathname.startsWith('/login') &&
         !window.location.pathname.startsWith('/register') &&
         !window.location.pathname.startsWith('/shared/') &&
+        !window.location.pathname.startsWith('/map') &&
         window.location.pathname !== '/'
       ) {
         window.location.assign('/login');

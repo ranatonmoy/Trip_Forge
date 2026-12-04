@@ -1,12 +1,13 @@
 import db, { withTransaction } from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
+import { isUniqueConstraintError, toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
 import { ok } from '../utils/response.js';
 
 export async function shapePoll(poll) {
   const creator = await db('users').where({ id: poll.created_by }).first();
-  const opts = await db('poll_options').where({ poll_id: poll.id });
+  const opts = await db('poll_options').where({ poll_id: poll.id }).orderBy('id', 'asc');
   const options = [];
   for (const opt of opts) {
     const votes = await db('poll_votes').where({ option_id: opt.id }).select('user_id');
@@ -22,7 +23,7 @@ export async function shapePoll(poll) {
     createdBy: poll.created_by,
     createdByName: creator?.name || 'Trip Member',
     status: poll.status,
-    createdAt: poll.created_at,
+    createdAt: toIsoTimestamp(poll.created_at),
     options,
   };
 }
@@ -68,27 +69,37 @@ export async function create(req, res) {
 }
 
 export async function vote(req, res) {
-  const poll = await db('polls')
-    .where({ trip_id: req.params.tripId, id: req.params.pollId })
-    .first();
-  if (!poll) throw new ApiError(404, 'Poll not found.', 'NOT_FOUND');
-  if (poll.status === 'closed') throw new ApiError(409, 'This poll is closed.', 'CONFLICT');
+  let poll;
+  try {
+    await withTransaction(async (trx) => {
+      poll = await trx('polls')
+        .where({ trip_id: req.params.tripId, id: req.params.pollId })
+        .first();
+      if (!poll) throw new ApiError(404, 'Poll not found.', 'NOT_FOUND');
+      if (poll.status === 'closed') throw new ApiError(409, 'This poll is closed.', 'CONFLICT');
 
-  const existing = await db('poll_votes')
-    .where({ poll_id: poll.id, user_id: req.user.id })
-    .first();
-  if (existing) throw new ApiError(409, 'You have already voted in this poll.', 'CONFLICT');
+      const existing = await trx('poll_votes')
+        .where({ poll_id: poll.id, user_id: req.user.id })
+        .first();
+      if (existing) throw new ApiError(409, 'You have already voted in this poll.', 'CONFLICT');
 
-  const option = await db('poll_options')
-    .where({ poll_id: poll.id, id: req.validated.optionId })
-    .first();
-  if (!option) throw new ApiError(404, 'Poll option not found.', 'NOT_FOUND');
+      const option = await trx('poll_options')
+        .where({ poll_id: poll.id, id: req.validated.optionId })
+        .first();
+      if (!option) throw new ApiError(404, 'Poll option not found.', 'NOT_FOUND');
 
-  await db('poll_votes').insert({
-    poll_id: poll.id,
-    option_id: option.id,
-    user_id: req.user.id,
-  });
+      await trx('poll_votes').insert({
+        poll_id: poll.id,
+        option_id: option.id,
+        user_id: req.user.id,
+      });
+    });
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      throw new ApiError(409, 'You have already voted in this poll.', 'CONFLICT');
+    }
+    throw err;
+  }
 
   return ok(res, await shapePoll(poll));
 }
@@ -99,16 +110,28 @@ export async function close(req, res) {
     .first();
   if (!poll) throw new ApiError(404, 'Poll not found.', 'NOT_FOUND');
 
-  await db('polls').where({ id: poll.id }).update({ status: 'closed' });
+  if (req.membership.role !== 'Trip Creator' && poll.created_by !== req.user.id) {
+    throw new ApiError(403, 'Only the poll creator or Trip Creator can close this poll.', 'FORBIDDEN');
+  }
+
+  if (poll.status === 'closed') {
+    return ok(res, await shapePoll(poll));
+  }
+
+  const updated = await db('polls')
+    .where({ id: poll.id, status: 'open' })
+    .update({ status: 'closed' });
   poll.status = 'closed';
 
-  await notify({
-    tripId: req.params.tripId,
-    actorId: req.user.id,
-    type: 'Poll',
-    message: `${req.user.name} closed poll "${poll.question}"`,
-    linkSuffix: 'polls',
-  });
+  if (updated) {
+    await notify({
+      tripId: req.params.tripId,
+      actorId: req.user.id,
+      type: 'Poll',
+      message: `${req.user.name} closed poll "${poll.question}"`,
+      linkSuffix: 'polls',
+    });
+  }
 
   return ok(res, await shapePoll(poll));
 }

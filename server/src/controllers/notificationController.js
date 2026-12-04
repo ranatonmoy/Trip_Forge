@@ -1,4 +1,5 @@
 import db from '../config/db.js';
+import { toIsoTimestamp } from '../utils/dates.js';
 import { ok } from '../utils/response.js';
 
 export async function list(req, res) {
@@ -18,7 +19,7 @@ export async function list(req, res) {
       message: n.message,
       link: n.link,
       read: Boolean(n.is_read),
-      createdAt: n.created_at,
+      createdAt: toIsoTimestamp(n.created_at),
     }))
   );
 }
@@ -48,7 +49,7 @@ export async function markRead(req, res) {
     message: notification.message,
     link: notification.link,
     read: true,
-    createdAt: notification.created_at,
+    createdAt: toIsoTimestamp(notification.created_at),
   });
 }
 

@@ -21,18 +21,22 @@ export default function MapView({ destination, activities = [], compact = false 
     }
   });
 
-  const activeQuery = selectedStop
-    ? destination && !selectedStop.toLowerCase().includes(destination.toLowerCase())
-      ? `${selectedStop}, ${destination}`
-      : selectedStop
+  const activeSelectedStop = uniqueLocations.some((s) => s.label === selectedStop)
+    ? selectedStop
+    : '';
+
+  const activeQuery = activeSelectedStop
+    ? destination && !activeSelectedStop.toLowerCase().includes(destination.toLowerCase())
+      ? `${activeSelectedStop}, ${destination}`
+      : activeSelectedStop
     : destination || '';
 
   return (
     <Card
       title="Destination map"
-      subtitle={selectedStop ? `${selectedStop} · ${destination}` : destination || 'Trip destination'}
+      subtitle={activeSelectedStop ? `${activeSelectedStop} · ${destination}` : destination || 'Trip destination'}
       action={
-        selectedStop ? (
+        activeSelectedStop ? (
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -60,7 +64,7 @@ export default function MapView({ destination, activities = [], compact = false 
           {uniqueLocations.length > 0 ? (
             <ol className="tf-map__stop-list">
               {uniqueLocations.slice(0, 6).map((stop, idx) => {
-                const isActive = selectedStop === stop.label;
+                const isActive = activeSelectedStop === stop.label;
                 return (
                   <li key={`${stop.label}-${idx}`} className="tf-map__stop-item">
                     <button

@@ -7,10 +7,16 @@ import { tripSchema } from '../services/tripService.js';
 import * as controller from '../controllers/tripController.js';
 
 const router = Router();
-router.use(auth);
-router.get('/trips', controller.list);
-router.post('/trips', validate(tripSchema), controller.create);
-router.get('/trips/:tripId', tripMember, controller.get);
-router.patch('/trips/:tripId', tripMember, tripCreator, validate(tripSchema.partial()), controller.update);
-router.delete('/trips/:tripId', tripMember, tripCreator, controller.remove);
+router.get('/trips', auth, controller.list);
+router.post('/trips', auth, validate(tripSchema), controller.create);
+router.get('/trips/:tripId', auth, tripMember, controller.get);
+router.patch(
+  '/trips/:tripId',
+  auth,
+  tripMember,
+  tripCreator,
+  validate(tripSchema.partial()),
+  controller.update
+);
+router.delete('/trips/:tripId', auth, tripMember, tripCreator, controller.remove);
 export default router;

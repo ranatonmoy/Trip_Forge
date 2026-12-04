@@ -1,6 +1,7 @@
 import db from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
+import { toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
 import { ok } from '../utils/response.js';
 
@@ -25,7 +26,7 @@ async function shapePost(post) {
       authorName: replyAuthor?.name || 'Trip Member',
       authorRole: replyMembership?.role || 'Trip Member',
       content: reply.content,
-      createdAt: reply.created_at,
+      createdAt: toIsoTimestamp(reply.created_at),
     });
   }
 
@@ -35,7 +36,7 @@ async function shapePost(post) {
     authorName: author?.name || 'Trip Member',
     authorRole: membership?.role || 'Trip Member',
     content: post.content,
-    createdAt: post.created_at,
+    createdAt: toIsoTimestamp(post.created_at),
     replies: shapedReplies,
   };
 }
@@ -72,7 +73,7 @@ export async function createPost(req, res) {
       authorName: req.user.name,
       authorRole: req.membership.role,
       content: post.content,
-      createdAt: post.created_at,
+      createdAt: toIsoTimestamp(post.created_at),
       replies: [],
     },
     201
@@ -110,7 +111,7 @@ export async function createReply(req, res) {
       authorName: req.user.name,
       authorRole: req.membership.role,
       content: reply.content,
-      createdAt: reply.created_at,
+      createdAt: toIsoTimestamp(reply.created_at),
     },
     201
   );

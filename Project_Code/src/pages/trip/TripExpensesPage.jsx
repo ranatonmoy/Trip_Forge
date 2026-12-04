@@ -9,7 +9,7 @@ import { ArrowRightIcon, PlusIcon, TrashIcon, WalletIcon } from '../../component
 import Loader from '../../components/Loader';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
-import { formatFullDate } from '../../utils/dateUtils';
+import { formatFullDate, getLocalTodayIso } from '../../utils/dateUtils';
 import { calculateExpenseSummary } from '../../utils/expenseCalculator';
 import { formatCurrency, formatExactCurrency } from '../../utils/formatters';
 import './TripModules.css';
@@ -29,8 +29,9 @@ export default function TripExpensesPage() {
   const [amount, setAmount] = useState('');
   const [payerId, setPayerId] = useState('');
   const [participantIds, setParticipantIds] = useState([]);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => getLocalTodayIso());
   const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function TripExpensesPage() {
     setAmount('');
     setPayerId(user?.id || members[0]?.id || '');
     setParticipantIds(members.map((m) => m.id));
-    setDate(new Date().toISOString().slice(0, 10));
+    setDate(getLocalTodayIso());
     setFormError('');
     setModalOpen(true);
   }
@@ -131,11 +132,12 @@ export default function TripExpensesPage() {
   }
 
   async function handleDeleteExpense(expenseId) {
+    setActionError('');
     try {
       await deleteExpense(trip.id, expenseId);
       setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not delete expense.');
     }
   }
 
@@ -171,6 +173,12 @@ export default function TripExpensesPage() {
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div className="form-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <Loader label="Calculating shared expenses..." />
@@ -344,15 +352,19 @@ export default function TripExpensesPage() {
                           <strong>{formatExactCurrency(exp.amount)}</strong>
                         </td>
                         <td className="tf-table__num">
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm btn-icon"
-                            onClick={() => handleDeleteExpense(exp.id)}
-                            aria-label={`Delete ${exp.title}`}
-                            title="Delete expense"
-                          >
-                            <TrashIcon size={14} />
-                          </button>
+                          {(trip.userRole === 'Trip Creator' || exp.payerId === user?.id) ? (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-icon"
+                              onClick={() => handleDeleteExpense(exp.id)}
+                              aria-label={`Delete ${exp.title}`}
+                              title="Delete expense"
+                            >
+                              <TrashIcon size={14} />
+                            </button>
+                          ) : (
+                            <span className="muted-text" aria-hidden="true">—</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -400,8 +412,8 @@ export default function TripExpensesPage() {
               <input
                 id="exp-amount"
                 type="number"
-                min="1"
-                step="1"
+                min="0.01"
+                step="0.01"
                 className="form-input"
                 placeholder="e.g., 1500"
                 value={amount}

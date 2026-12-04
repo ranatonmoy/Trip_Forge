@@ -1,8 +1,9 @@
 import { withTransaction } from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
-import { generateInviteCode } from '../utils/inviteCode.js';
+import { generateUniqueInviteCode } from '../utils/inviteCode.js';
 import { bdToPaise } from '../utils/money.js';
+import { isValidIsoDate } from '../utils/dates.js';
 import { ok } from '../utils/response.js';
 import { TRIP_TEMPLATES } from '../data/tripTemplates.js';
 import { enrichTrip } from '../services/tripService.js';
@@ -13,7 +14,10 @@ function formatIsoDate(date) {
 
 function resolveTripDates(startDateInput, durationDays) {
   let startDate;
-  if (startDateInput && /^\d{4}-\d{2}-\d{2}$/.test(startDateInput)) {
+  if (startDateInput) {
+    if (!isValidIsoDate(startDateInput)) {
+      throw new ApiError(400, 'Start date must be a valid YYYY-MM-DD calendar date.', 'VALIDATION_ERROR');
+    }
     startDate = new Date(`${startDateInput}T00:00:00Z`);
   } else {
     startDate = new Date();
@@ -51,10 +55,12 @@ export async function cloneTemplate(req, res) {
 
   const tripId = newId('trip');
   const now = new Date();
-  const customName = req.body?.name?.trim() || template.name;
-  const { startDate, endDate } = resolveTripDates(req.body?.startDate, template.durationDays);
+  const payload = req.validated || {};
+  const customName = payload.name?.trim() || template.name;
+  const { startDate, endDate } = resolveTripDates(payload.startDate, template.durationDays);
 
   await withTransaction(async (trx) => {
+    const inviteCode = await generateUniqueInviteCode(template.destination, trx);
     await trx('trips').insert({
       id: tripId,
       name: customName,
@@ -63,7 +69,7 @@ export async function cloneTemplate(req, res) {
       end_date: endDate,
       budget_paise: bdToPaise(template.budget),
       description: template.description,
-      invite_code: generateInviteCode(template.destination),
+      invite_code: inviteCode,
       created_by: req.user.id,
       latitude: template.latitude,
       longitude: template.longitude,

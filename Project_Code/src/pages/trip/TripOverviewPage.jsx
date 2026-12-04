@@ -47,6 +47,7 @@ export default function TripOverviewPage() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const [shareOpen, setShareOpen] = useState(false);
   const [shareSaving, setShareSaving] = useState(false);
@@ -127,12 +128,13 @@ export default function TripOverviewPage() {
 
   async function handleDeleteTrip() {
     setDeleting(true);
+    setDeleteError('');
     try {
       await deleteTrip(trip.id);
       navigate('/dashboard', { replace: true });
-    } catch {
+    } catch (err) {
       setDeleting(false);
-      setDeleteOpen(false);
+      setDeleteError(err.message || 'Could not delete trip.');
     }
   }
 
@@ -216,34 +218,39 @@ export default function TripOverviewPage() {
               >
                 Export PDF / Print
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  setShareError('');
-                  setCopiedShareLink(false);
-                  setShareOpen(true);
-                }}
-              >
-                {trip.isPublic ? 'Sharing: On' : 'Share trip'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={openEditModal}
-              >
-                <EditIcon size={14} />
-                Edit trip
-              </button>
               {trip.userRole === 'Trip Creator' && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <TrashIcon size={14} />
-                  Delete
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setShareError('');
+                      setCopiedShareLink(false);
+                      setShareOpen(true);
+                    }}
+                  >
+                    {trip.isPublic ? 'Sharing: On' : 'Share trip'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={openEditModal}
+                  >
+                    <EditIcon size={14} />
+                    Edit trip
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setDeleteError('');
+                      setDeleteOpen(true);
+                    }}
+                  >
+                    <TrashIcon size={14} />
+                    Delete
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -512,25 +519,32 @@ export default function TripOverviewPage() {
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title="Delete this trip?"
-        subtitle="This removes the workspace and all mock trip items from your current session."
+        subtitle="This permanently deletes the trip workspace and all its itinerary items, polls, expenses, and messages."
         size="sm"
       >
-        <div className="inline-actions" style={{ justifyContent: 'flex-end' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setDeleteOpen(false)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleDeleteTrip}
-            disabled={deleting}
-          >
-            {deleting ? 'Deleting...' : 'Confirm delete'}
-          </button>
+        <div className="form-stack">
+          {deleteError && (
+            <div className="form-error" role="alert">
+              {deleteError}
+            </div>
+          )}
+          <div className="inline-actions" style={{ justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setDeleteOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleDeleteTrip}
+              disabled={deleting}
+            >
+              {deleting ? 'Deleting...' : 'Confirm delete'}
+            </button>
+          </div>
         </div>
       </Modal>
     </div>

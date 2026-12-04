@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getUnreadNotificationCount } from '../api/notificationsApi';
+import { getNotifications } from '../api/notificationsApi';
 import {
   cancelUserPendingRequest,
   getTrips,
@@ -28,6 +28,7 @@ import { useAuth } from '../context/useAuth';
 import { useLanguage } from '../context/useLanguage';
 import { formatDateRange, formatFullDate } from '../utils/dateUtils';
 import { formatCurrency, pluralize } from '../utils/formatters';
+import { filterNotificationsByPrefs } from '../utils/notificationPrefs';
 import './DashboardPage.css';
 
 export default function DashboardPage() {
@@ -57,14 +58,15 @@ export default function DashboardPage() {
 
     async function fetchDashboard() {
       try {
-        const [tripsData, unread, pendingData] = await Promise.all([
+        const [tripsData, notifList, pendingData] = await Promise.all([
           getTrips(userId),
-          getUnreadNotificationCount(),
+          getNotifications(),
           getUserPendingRequests(userId),
         ]);
         if (!active) return;
+        const filteredNotifs = filterNotificationsByPrefs(notifList);
         setTrips(tripsData);
-        setUnreadCount(unread);
+        setUnreadCount(filteredNotifs.filter((n) => !n.read).length);
         setPendingRequests(pendingData);
         setError('');
       } catch (err) {
@@ -76,8 +78,16 @@ export default function DashboardPage() {
     }
 
     fetchDashboard();
+
+    function handleNotificationsUpdated(event) {
+      if (typeof event.detail?.unreadCount === 'number') {
+        setUnreadCount(event.detail.unreadCount);
+      }
+    }
+    window.addEventListener('tripforge:notifications-updated', handleNotificationsUpdated);
     return () => {
       active = false;
+      window.removeEventListener('tripforge:notifications-updated', handleNotificationsUpdated);
     };
   }, [userId, reloadKey]);
 
@@ -157,7 +167,7 @@ export default function DashboardPage() {
         <div>
           <span className="badge badge-warm tf-dash-hero__badge">
             <SunIcon size={12} />
-            {t('dashboard.badge', 'EXPEDITIONS')} // {pluralize(trips.length, 'ACTIVE DOSSIER')}
+            {t('dashboard.badge', 'EXPEDITIONS')} // {pluralize(trips.length, 'ACTIVE DOSSIER', 'ACTIVE DOSSIERS')}
           </span>
           <h1 className="page-title">
             {t('dashboard.greeting', 'Ready for your next expedition')}, <em className="serif-accent">{firstName}</em>?
@@ -193,7 +203,7 @@ export default function DashboardPage() {
             <div>
               <span className="badge badge-warm tf-pending-section__badge">
                 <ClockIcon size={12} />
-                AWAITING APPROVAL // {pluralize(pendingRequests.length, 'DOSSIER')}
+                AWAITING APPROVAL // {pluralize(pendingRequests.length, 'DOSSIER', 'DOSSIERS')}
               </span>
               <h2 id="pending-requests-title" className="tf-pending-section__title">
                 {t('dashboard.pendingTitle', 'Pending join requests')}
@@ -214,7 +224,7 @@ export default function DashboardPage() {
                       Pending approval
                     </span>
                     <span className="tf-pending-card__date">
-                      {formatFullDate(req.requestedAt?.slice(0, 10))}
+                      {formatFullDate(req.requestedAt)}
                     </span>
                   </div>
 

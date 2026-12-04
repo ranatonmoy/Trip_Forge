@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
   approveJoinRequest,
   getMembers,
   getPendingJoinRequests,
+  leaveTrip,
   regenerateInviteCode,
   rejectJoinRequest,
   removeMember,
@@ -13,6 +14,7 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import { CheckIcon, CopyIcon, RefreshIcon, UsersIcon } from '../../components/Icons';
 import Loader from '../../components/Loader';
+import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
 import { formatFullDate } from '../../utils/dateUtils';
 import { getInitials } from '../../utils/formatters';
@@ -21,6 +23,7 @@ import './TripModules.css';
 export default function TripMembersPage() {
   const { trip, refreshTrip } = useOutletContext();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [members, setMembers] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -34,6 +37,8 @@ export default function TripMembersPage() {
   const [actionError, setActionError] = useState('');
   const [approvalMessage, setApprovalMessage] = useState('');
   const [processingReqId, setProcessingReqId] = useState(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const inviteCode = customInviteCode ?? trip.inviteCode;
   const isCreator = trip.userRole === 'Trip Creator';
@@ -111,13 +116,13 @@ export default function TripMembersPage() {
 
   async function handleCopyCode() {
     if (!inviteCode) return;
+    setActionError('');
     try {
       await navigator.clipboard.writeText(inviteCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setActionError('Could not copy automatically. Please select and copy the invite code manually.');
     }
   }
 
@@ -146,6 +151,19 @@ export default function TripMembersPage() {
     }
   }
 
+  async function handleLeaveTrip() {
+    setLeaving(true);
+    setActionError('');
+    try {
+      await leaveTrip(trip.id);
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setActionError(err.message || 'Could not leave this trip.');
+      setLeaving(false);
+      setLeaveOpen(false);
+    }
+  }
+
   return (
     <div className="tf-mod-stack">
       <div className="tf-mod-header">
@@ -155,6 +173,15 @@ export default function TripMembersPage() {
             TripForge uses collaborative roles only: Trip Creator and Trip Member.
           </p>
         </div>
+        {!isCreator && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setLeaveOpen(true)}
+          >
+            Leave trip
+          </button>
+        )}
       </div>
 
       <Card
@@ -239,7 +266,7 @@ export default function TripMembersPage() {
                         </span>
                       </p>
                       <p className="tf-member-row__email">
-                        {req.email} · Requested {formatFullDate(req.requestedAt?.slice(0, 10))}
+                        {req.email} · Requested {formatFullDate(req.requestedAt)}
                       </p>
                     </div>
                   </div>
@@ -296,7 +323,7 @@ export default function TripMembersPage() {
                       {member.id === user?.id ? ' (You)' : ''}
                     </p>
                     <p className="tf-member-row__email">
-                      {member.email} · Joined {formatFullDate(member.joinedAt?.slice(0, 10))}
+                      {member.email} · Joined {formatFullDate(member.joinedAt)}
                     </p>
                   </div>
                 </div>
@@ -325,6 +352,32 @@ export default function TripMembersPage() {
           </ul>
         )}
       </Card>
+
+      <Modal
+        isOpen={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        title="Leave this trip?"
+        subtitle="You will lose access to this private trip workspace unless invited again."
+        size="sm"
+      >
+        <div className="inline-actions" style={{ justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setLeaveOpen(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleLeaveTrip}
+            disabled={leaving}
+          >
+            {leaving ? 'Leaving...' : 'Leave trip'}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

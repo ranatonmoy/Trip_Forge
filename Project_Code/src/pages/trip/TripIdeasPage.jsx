@@ -32,6 +32,7 @@ export default function TripIdeasPage() {
   const [ideas, setIdeas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -48,6 +49,7 @@ export default function TripIdeasPage() {
   const [targetDay, setTargetDay] = useState(1);
   const [targetTime, setTargetTime] = useState('10:00');
   const [addingToPlan, setAddingToPlan] = useState(false);
+  const [promoteError, setPromoteError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -101,11 +103,12 @@ export default function TripIdeasPage() {
   }
 
   async function handleVote(ideaId, value) {
+    setActionError('');
     try {
       const updated = await voteIdea(trip.id, ideaId, user.id, value);
       setIdeas((prev) => prev.map((item) => (item.id === ideaId ? updated : item)));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not record your vote.');
     }
   }
 
@@ -114,6 +117,7 @@ export default function TripIdeasPage() {
     if (!addTarget) return;
 
     setAddingToPlan(true);
+    setPromoteError('');
     try {
       await addActivity(
         trip.id,
@@ -132,8 +136,8 @@ export default function TripIdeasPage() {
         prev.map((item) => (item.id === addTarget.id ? updatedIdea : item))
       );
       setAddTarget(null);
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setPromoteError(err.message || 'Could not add idea to itinerary.');
     } finally {
       setAddingToPlan(false);
     }
@@ -175,6 +179,12 @@ export default function TripIdeasPage() {
           Suggest idea
         </button>
       </div>
+
+      {actionError && (
+        <div className="form-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <Loader label="Loading trip ideas..." />
@@ -260,6 +270,7 @@ export default function TripIdeasPage() {
                     className="btn btn-secondary btn-sm"
                     disabled={idea.addedToItinerary || days.length === 0}
                     onClick={() => {
+                      setPromoteError('');
                       setAddTarget(idea);
                       setTargetDay(days[0]?.dayNumber || 1);
                       setTargetTime('10:00');
@@ -372,6 +383,11 @@ export default function TripIdeasPage() {
         size="sm"
       >
         <form className="form-stack" onSubmit={handleConfirmAddToItinerary}>
+          {promoteError && (
+            <div className="form-error" role="alert">
+              {promoteError}
+            </div>
+          )}
           <div className="form-field">
             <label htmlFor="promote-day" className="form-label">
               Select day

@@ -2,12 +2,14 @@ import db from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { bdToPaise, paiseToBd } from '../utils/money.js';
+import { toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
 import { ok } from '../utils/response.js';
 
 async function shapeIdea(row) {
   const author = await db('users').where({ id: row.author_id }).first();
   const votes = await db('suggestion_votes').where({ suggestion_id: row.id });
+  const reviewStatus = row.review_status || (row.status ? 'accepted' : 'pending');
   return {
     id: row.id,
     title: row.title,
@@ -17,8 +19,9 @@ async function shapeIdea(row) {
     authorId: row.author_id,
     authorName: author?.name || 'Trip Member',
     votes: Object.fromEntries(votes.map((v) => [v.user_id, v.value])),
+    status: reviewStatus,
     addedToItinerary: Boolean(row.added_to_itinerary),
-    createdAt: row.created_at,
+    createdAt: toIsoTimestamp(row.created_at),
   };
 }
 
@@ -38,6 +41,8 @@ export async function create(req, res) {
     estimated_cost_paise: bdToPaise(req.validated.estimatedCost),
     notes: req.validated.notes,
     author_id: req.user.id,
+    status: false,
+    review_status: 'pending',
     added_to_itinerary: false,
     created_at: new Date(),
   };
@@ -87,8 +92,12 @@ export async function markAdded(req, res) {
     .first();
   if (!idea) throw new ApiError(404, 'Idea not found.', 'NOT_FOUND');
 
-  await db('suggestions').where({ id: idea.id }).update({ added_to_itinerary: true });
+  await db('suggestions')
+    .where({ id: idea.id })
+    .update({ added_to_itinerary: true, status: true, review_status: 'accepted' });
   idea.added_to_itinerary = true;
+  idea.status = true;
+  idea.review_status = 'accepted';
   return ok(res, await shapeIdea(idea));
 }
 
@@ -98,10 +107,15 @@ export async function updateStatus(req, res) {
     .first();
   if (!idea) throw new ApiError(404, 'Idea not found.', 'NOT_FOUND');
 
+  const nextStatus = req.validated.status;
   await db('suggestions')
     .where({ id: idea.id })
-    .update({ status: req.validated.status === 'accepted' });
+    .update({
+      status: nextStatus === 'accepted',
+      review_status: nextStatus,
+    });
 
-  const shaped = await shapeIdea(idea);
-  return ok(res, { ...shaped, status: req.validated.status });
+  idea.status = nextStatus === 'accepted';
+  idea.review_status = nextStatus;
+  return ok(res, await shapeIdea(idea));
 }

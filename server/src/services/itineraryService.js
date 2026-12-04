@@ -3,6 +3,7 @@ import db from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { bdToPaise, paiseToBd } from '../utils/money.js';
+import { MAX_MONEY_BDT, MAX_TRIP_DAYS } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
 
 async function assertCanManage(tripId, row, user) {
@@ -15,12 +16,12 @@ async function assertCanManage(tripId, row, user) {
 }
 
 export const activitySchema = z.object({
-  day: z.coerce.number().int().positive(),
-  title: z.string().trim().min(1),
-  time: z.string().optional().default('09:00'),
-  location: z.string().optional().default(''),
-  cost: z.coerce.number().nonnegative().optional().default(0),
-  notes: z.string().optional().default(''),
+  day: z.coerce.number().int().positive().max(MAX_TRIP_DAYS),
+  title: z.string().trim().min(1).max(255),
+  time: z.string().trim().max(10).optional().default('09:00'),
+  location: z.string().max(255).optional().default(''),
+  cost: z.coerce.number().nonnegative().max(MAX_MONEY_BDT).optional().default(0),
+  notes: z.string().max(5000).optional().default(''),
 });
 
 export function safeActivity(r) {
@@ -33,6 +34,7 @@ export function safeActivity(r) {
     cost: paiseToBd(r.cost_paise),
     notes: r.notes,
     sortOrder: Number(r.sort_order ?? 0),
+    createdBy: r.created_by || null,
   };
 }
 
@@ -47,28 +49,32 @@ export async function list(tripId) {
   return rows.map(safeActivity);
 }
 
+async function nextSortOrder(queryBuilder, tripId, dayNumber) {
+  const row = await queryBuilder('activities')
+    .where({ trip_id: tripId, day_number: dayNumber })
+    .max({ maxOrder: 'sort_order' })
+    .first();
+  return row?.maxOrder == null ? 0 : Number(row.maxOrder) + 1;
+}
+
 export async function add(tripId, input, user) {
   await db('itinerary_days')
     .insert({ id: newId('day'), trip_id: tripId, day_number: input.day, created_at: new Date() })
     .onConflict(['trip_id', 'day_number'])
     .ignore();
 
-  const existingCount = await db('activities')
-    .where({ trip_id: tripId, day_number: input.day })
-    .count({ c: '*' })
-    .first()
-    .then((r) => Number(r?.c || 0));
+  const sortOrder = await nextSortOrder(db, tripId, input.day);
 
   const row = {
     id: newId('act'),
     trip_id: tripId,
     day_number: input.day,
     title: input.title,
-    time: input.time,
+    time: input.time || '09:00',
     location: input.location,
     cost_paise: bdToPaise(input.cost),
     notes: input.notes,
-    sort_order: existingCount,
+    sort_order: sortOrder,
     created_by: user.id,
   };
 
@@ -97,14 +103,24 @@ export async function update(tripId, id, input, user) {
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
   };
 
-  await db('activities').where({ id }).update(patch);
-  await notify({
-    tripId,
-    actorId: user.id,
-    type: 'Itinerary',
-    message: `${user.name} updated itinerary item "${input.title || row.title}"`,
-    linkSuffix: 'itinerary',
-  });
+  if (input.day !== undefined && input.day !== row.day_number) {
+    await db('itinerary_days')
+      .insert({ id: newId('day'), trip_id: tripId, day_number: input.day, created_at: new Date() })
+      .onConflict(['trip_id', 'day_number'])
+      .ignore();
+    patch.sort_order = await nextSortOrder(db, tripId, input.day);
+  }
+
+  if (Object.keys(patch).length > 0) {
+    await db('activities').where({ id }).update(patch);
+    await notify({
+      tripId,
+      actorId: user.id,
+      type: 'Itinerary',
+      message: `${user.name} updated itinerary item "${input.title || row.title}"`,
+      linkSuffix: 'itinerary',
+    });
+  }
   return safeActivity({ ...row, ...patch });
 }
 
@@ -124,7 +140,7 @@ export async function remove(tripId, id, user) {
   return { deleted: true, id };
 }
 
-export async function reorder(tripId, day, id, direction) {
+export async function reorder(tripId, day, id, direction, user) {
   const rows = await db('activities')
     .where({ trip_id: tripId, day_number: day })
     .orderBy([
@@ -140,15 +156,15 @@ export async function reorder(tripId, day, id, direction) {
   const nextIds = rows.map((r) => r.id);
   [nextIds[idx], nextIds[swap]] = [nextIds[swap], nextIds[idx]];
 
-  return reorderByIds(tripId, { day, orderedIds: nextIds });
+  return reorderByIds(tripId, { day, orderedIds: nextIds }, user);
 }
 
-export async function reorderByIds(tripId, { day, orderedIds }) {
+export async function reorderByIds(tripId, { day, orderedIds }, user) {
   const uniqueIds = [...new Set(orderedIds)];
   const existing = await db('activities')
     .where({ trip_id: tripId })
     .whereIn('id', uniqueIds)
-    .select('id');
+    .select('id', 'day_number', 'created_by');
 
   if (existing.length !== uniqueIds.length) {
     throw new ApiError(
@@ -158,22 +174,62 @@ export async function reorderByIds(tripId, { day, orderedIds }) {
     );
   }
 
+  // If moving any item to a different day, enforce creator/owner permission on those items
+  if (day !== undefined && user) {
+    for (const item of existing) {
+      if (item.day_number !== day) {
+        await assertCanManage(tripId, item, user);
+      }
+    }
+  }
+
   await db.transaction(async (trx) => {
     if (day !== undefined) {
       await trx('itinerary_days')
         .insert({ id: newId('day'), trip_id: tripId, day_number: day, created_at: new Date() })
         .onConflict(['trip_id', 'day_number'])
         .ignore();
-    }
 
-    for (let index = 0; index < uniqueIds.length; index += 1) {
-      const updateFields = { sort_order: index };
-      if (day !== undefined) {
-        updateFields.day_number = day;
+      const remaining = await trx('activities')
+        .where({ trip_id: tripId, day_number: day })
+        .whereNotIn('id', uniqueIds)
+        .orderBy([
+          { column: 'sort_order', order: 'asc' },
+          { column: 'id', order: 'asc' },
+        ])
+        .select('id');
+
+      const fullOrder = [...uniqueIds, ...remaining.map((r) => r.id)];
+      for (let index = 0; index < fullOrder.length; index += 1) {
+        await trx('activities')
+          .where({ trip_id: tripId, id: fullOrder[index] })
+          .update({ day_number: day, sort_order: index });
       }
-      await trx('activities')
-        .where({ trip_id: tripId, id: uniqueIds[index] })
-        .update(updateFields);
+    } else {
+      // Group by each item's current day so we don't collide sort_orders across days
+      const dayGroups = new Map();
+      const byId = new Map(existing.map((r) => [r.id, r]));
+      for (const actId of uniqueIds) {
+        const d = byId.get(actId).day_number;
+        if (!dayGroups.has(d)) dayGroups.set(d, []);
+        dayGroups.get(d).push(actId);
+      }
+      for (const [d, idsForDay] of dayGroups.entries()) {
+        const remaining = await trx('activities')
+          .where({ trip_id: tripId, day_number: d })
+          .whereNotIn('id', idsForDay)
+          .orderBy([
+            { column: 'sort_order', order: 'asc' },
+            { column: 'id', order: 'asc' },
+          ])
+          .select('id');
+        const fullOrder = [...idsForDay, ...remaining.map((r) => r.id)];
+        for (let index = 0; index < fullOrder.length; index += 1) {
+          await trx('activities')
+            .where({ trip_id: tripId, id: fullOrder[index] })
+            .update({ sort_order: index });
+        }
+      }
     }
   });
 

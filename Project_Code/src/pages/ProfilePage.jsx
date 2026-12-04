@@ -103,7 +103,7 @@ export default function ProfilePage() {
                 )}
                 {user?.createdAt && (
                   <p className="tf-profile__since">
-                    Member since {formatFullDate(user.createdAt.slice(0, 10))}
+                    Member since {formatFullDate(user.createdAt)}
                   </p>
                 )}
               </div>
@@ -172,7 +172,7 @@ export default function ProfilePage() {
                   disabled
                 />
                 <span className="form-hint">
-                  Email changes will be supported after backend integration.
+                  Your sign-in email is locked for account security.
                 </span>
               </div>
 

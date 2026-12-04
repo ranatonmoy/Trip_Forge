@@ -7,11 +7,7 @@ import Sidebar from '../../components/Sidebar';
 import { useAuth } from '../../context/useAuth';
 import './TripWorkspaceLayout.css';
 
-export default function TripWorkspaceLayout() {
-  const { tripId } = useParams();
-  const { user } = useAuth();
-  const userId = user?.id;
-
+function TripWorkspaceContent({ tripId, userId }) {
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -88,4 +84,10 @@ export default function TripWorkspaceLayout() {
       </div>
     </div>
   );
+}
+
+export default function TripWorkspaceLayout() {
+  const { tripId } = useParams();
+  const { user } = useAuth();
+  return <TripWorkspaceContent key={tripId} tripId={tripId} userId={user?.id} />;
 }

@@ -12,8 +12,7 @@ import { formatDateRange, getTripDays } from '../utils/dateUtils';
 import { formatCurrency, pluralize } from '../utils/formatters';
 import './SharedTripPage.css';
 
-export default function SharedTripPage() {
-  const { token } = useParams();
+function SharedTripContent({ token }) {
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -65,7 +64,19 @@ export default function SharedTripPage() {
   }
 
   const { trip, itinerary = [], summary = {}, weather } = payload;
-  const days = getTripDays(trip.startDate, trip.endDate);
+  const baseDays = getTripDays(trip.startDate, trip.endDate);
+  const extraDayNumbers = [...new Set(itinerary.map((a) => a.day))]
+    .filter((d) => d > baseDays.length)
+    .sort((a, b) => a - b);
+  const days = [
+    ...baseDays,
+    ...extraDayNumbers.map((dayNumber) => ({
+      dayNumber,
+      date: '',
+      label: `Day ${dayNumber}`,
+      formattedDate: 'Outside current trip dates',
+    })),
+  ];
 
   return (
     <main className="container page-section tf-shared-page">
@@ -109,7 +120,7 @@ export default function SharedTripPage() {
               </div>
               <div className="tf-fact-box">
                 <p className="tf-fact-label">Duration</p>
-                <p className="tf-fact-value">{pluralize(days.length, 'day')}</p>
+                <p className="tf-fact-value">{pluralize(baseDays.length, 'day')}</p>
               </div>
               <div className="tf-fact-box">
                 <p className="tf-fact-label">Planned budget</p>
@@ -120,7 +131,7 @@ export default function SharedTripPage() {
               <div className="tf-fact-box">
                 <p className="tf-fact-label">Itinerary stops</p>
                 <p className="tf-fact-value">
-                  {pluralize(summary.activityCount ?? itinerary.length, 'activity')}
+                  {pluralize(summary.activityCount ?? itinerary.length, 'activity', 'activities')}
                 </p>
               </div>
             </div>
@@ -226,4 +237,9 @@ export default function SharedTripPage() {
       </div>
     </main>
   );
+}
+
+export default function SharedTripPage() {
+  const { token } = useParams();
+  return <SharedTripContent key={token} token={token} />;
 }

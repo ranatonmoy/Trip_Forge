@@ -26,8 +26,15 @@
   .tf-activity-card__drag-handle,
   .tf-gmap__footer,
   .tf-weather__footer,
-  button {
+  button:not(.tf-map__stop-btn) {
     display: none !important;
+  }
+
+  .tf-map__stop-btn {
+    display: flex !important;
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    color: #111827 !important;
   }
 
   /* Expand main workspace to full page width */

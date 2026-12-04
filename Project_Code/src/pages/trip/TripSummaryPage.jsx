@@ -70,7 +70,19 @@ export default function TripSummaryPage() {
     return <ErrorState message={error} onRetry={handleRetry} />;
   }
 
-  const days = getTripDays(trip.startDate, trip.endDate);
+  const baseDays = getTripDays(trip.startDate, trip.endDate);
+  const extraDayNumbers = [...new Set(data.itinerary.map((a) => a.day))]
+    .filter((d) => d > baseDays.length)
+    .sort((a, b) => a - b);
+  const days = [
+    ...baseDays,
+    ...extraDayNumbers.map((dayNumber) => ({
+      dayNumber,
+      date: '',
+      label: `Day ${dayNumber}`,
+      formattedDate: 'Outside current trip dates',
+    })),
+  ];
   const { totalSpent, balances, settlements } = calculateExpenseSummary(
     data.expenses,
     data.members
@@ -116,7 +128,7 @@ export default function TripSummaryPage() {
           <div className="tf-overview-facts">
             <div className="tf-fact-box">
               <p className="tf-fact-label">Duration</p>
-              <p className="tf-fact-value">{pluralize(days.length, 'day')}</p>
+              <p className="tf-fact-value">{pluralize(baseDays.length, 'day')}</p>
             </div>
             <div className="tf-fact-box">
               <p className="tf-fact-label">Members</p>
@@ -151,7 +163,7 @@ export default function TripSummaryPage() {
 
       <Card
         title="Final itinerary"
-        subtitle={`${pluralize(data.itinerary.length, 'activity')} · Planned activity cost ${formatCurrency(itineraryCost)}`}
+        subtitle={`${pluralize(data.itinerary.length, 'activity', 'activities')} · Planned activity cost ${formatCurrency(itineraryCost)}`}
       >
         {data.itinerary.length === 0 ? (
           <p className="muted-text" style={{ fontSize: 'var(--text-sm)' }}>
@@ -233,8 +245,9 @@ export default function TripSummaryPage() {
                       className="muted-text"
                       style={{ fontSize: 'var(--text-xs)', marginTop: '4px' }}
                     >
-                      Leading choice: {topOption?.text || 'No votes'} (
-                      {topOption?.voterIds.length || 0} votes)
+                      {(topOption?.voterIds?.length || 0) > 0
+                        ? `Leading choice: ${topOption.text} (${pluralize(topOption.voterIds.length, 'vote')})`
+                        : 'No votes cast yet'}
                     </p>
                   </div>
                 );

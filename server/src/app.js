@@ -19,17 +19,24 @@ import templateRoutes from './routes/templateRoutes.js';
 import { errorHandler, notFound } from './middleware/index.js';
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet());
+
+const allowAllOrigins = env.corsOrigins.includes('*');
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-    },
-    credentials: true,
-  })
+  cors(
+    allowAllOrigins
+      ? { origin: '*', credentials: false }
+      : {
+          origin(origin, callback) {
+            if (!origin || env.corsOrigins.includes(origin)) {
+              return callback(null, true);
+            }
+            return callback(null, false);
+          },
+          credentials: true,
+        }
+  )
 );
 app.use(express.json());
 

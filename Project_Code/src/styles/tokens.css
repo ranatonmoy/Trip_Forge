@@ -34,6 +34,7 @@
   /* Semantic UI Tokens — Light Mode */
   --bg-page: var(--color-alabaster);
   --bg-surface: var(--color-white);
+  --bg-surface-tint: #f7f2ea;
   --bg-subtle: var(--color-parchment);
   --bg-sand: var(--color-sand-100);
   --bg-hover: #f2ebe0;
@@ -42,15 +43,18 @@
 
   --text-primary: var(--color-espresso-950);
   --text-secondary: #47362a;
+  --text-tertiary: var(--color-umber-500);
   --text-muted: var(--color-umber-500);
   --text-placeholder: var(--color-stone-400);
 
   --border-color: var(--color-sand-200);
+  --border-subtle: var(--color-sand-200);
   --border-strong: var(--color-sand-300);
   --border-focus: var(--color-walnut-700);
 
   --accent-primary: var(--color-walnut-700);
   --accent-soft: #f2ebe1;
+  --accent-light: #f2ebe1;
   --accent-warm: var(--color-cognac-600);
   --accent-warm-soft: var(--color-cognac-50);
   --accent-sun: var(--color-bronze-500);
@@ -124,6 +128,7 @@
   --space-9: 64px;
 
   /* Radii */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -155,6 +160,7 @@
   /* Atelier Obsidian & Burnished Bronze (Dark Mode) */
   --bg-page: #0e0b08;
   --bg-surface: #16110d;
+  --bg-surface-tint: #1b1510;
   --bg-subtle: #1f1813;
   --bg-sand: #251e17;
   --bg-hover: #2d241c;
@@ -163,15 +169,18 @@
 
   --text-primary: #f7f2ea;
   --text-secondary: #d8cbbb;
+  --text-tertiary: #9a8b7c;
   --text-muted: #9a8b7c;
   --text-placeholder: #736556;
 
   --border-color: rgba(224, 203, 178, 0.12);
+  --border-subtle: rgba(224, 203, 178, 0.12);
   --border-strong: rgba(224, 203, 178, 0.22);
   --border-focus: #d8a268;
 
   --accent-primary: #d8a268;
   --accent-soft: #241b14;
+  --accent-light: #241b14;
   --accent-warm: #e27e57;
   --accent-warm-soft: #382117;
   --accent-sun: #e9b575;

@@ -16,7 +16,9 @@ async function shapePackingItem(row) {
 }
 
 export async function list(req, res) {
-  const rows = await db('packing_items').where({ trip_id: req.params.tripId });
+  const rows = await db('packing_items')
+    .where({ trip_id: req.params.tripId })
+    .orderBy('id', 'asc');
   return ok(res, await Promise.all(rows.map(shapePackingItem)));
 }
 

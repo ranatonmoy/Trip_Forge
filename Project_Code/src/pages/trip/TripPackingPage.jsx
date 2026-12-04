@@ -24,6 +24,7 @@ export default function TripPackingPage() {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   const [filter, setFilter] = useState('all');
@@ -92,29 +93,32 @@ export default function TripPackingPage() {
   }
 
   async function handleToggle(itemId) {
+    setActionError('');
     try {
       const updated = await togglePackingItem(trip.id, itemId);
       setItems((prev) => prev.map((i) => (i.id === itemId ? updated : i)));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not update packing item.');
     }
   }
 
   async function handleAssign(itemId, nextAssigneeId) {
+    setActionError('');
     try {
       const updated = await assignPackingItem(trip.id, itemId, nextAssigneeId);
       setItems((prev) => prev.map((i) => (i.id === itemId ? updated : i)));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not update assignee.');
     }
   }
 
   async function handleDelete(itemId) {
+    setActionError('');
     try {
       await deletePackingItem(trip.id, itemId);
       setItems((prev) => prev.filter((i) => i.id !== itemId));
-    } catch {
-      // Keep UI resilient
+    } catch (err) {
+      setActionError(err.message || 'Could not delete packing item.');
     }
   }
 
@@ -211,6 +215,12 @@ export default function TripPackingPage() {
           </div>
         </form>
       </Card>
+
+      {actionError && (
+        <div className="form-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <Loader label="Loading packing checklist..." />

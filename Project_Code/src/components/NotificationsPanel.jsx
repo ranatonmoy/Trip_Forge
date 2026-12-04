@@ -7,6 +7,7 @@ import {
 } from '../api/notificationsApi';
 import { useLanguage } from '../context/useLanguage';
 import { formatTimestamp } from '../utils/dateUtils';
+import { filterNotificationsByPrefs } from '../utils/notificationPrefs';
 import EmptyState from './EmptyState';
 import ErrorState from './ErrorState';
 import { BellIcon, CheckIcon, CloseIcon } from './Icons';
@@ -25,7 +26,7 @@ export default function NotificationsPanel({ onClose, onUnreadCountChange }) {
 
     async function fetchNotifications() {
       try {
-        const data = await getNotifications();
+        const data = filterNotificationsByPrefs(await getNotifications());
         if (!active) return;
         setItems(data);
         setError('');
@@ -63,11 +64,17 @@ export default function NotificationsPanel({ onClose, onUnreadCountChange }) {
   async function handleMarkRead(id) {
     try {
       await markNotificationAsRead(id);
-      const next = items.map((item) => (item.id === id ? { ...item, read: true } : item));
-      setItems(next);
-      if (onUnreadCountChange) {
-        onUnreadCountChange(next.filter((n) => !n.read).length);
-      }
+      setItems((prev) => {
+        const next = prev.map((item) => (item.id === id ? { ...item, read: true } : item));
+        const nextUnread = next.filter((n) => !n.read).length;
+        if (onUnreadCountChange) onUnreadCountChange(nextUnread);
+        window.dispatchEvent(
+          new CustomEvent('tripforge:notifications-updated', {
+            detail: { unreadCount: nextUnread },
+          })
+        );
+        return next;
+      });
     } catch {
       // Keep UI resilient
     }
@@ -76,11 +83,15 @@ export default function NotificationsPanel({ onClose, onUnreadCountChange }) {
   async function handleMarkAllRead() {
     try {
       await markAllNotificationsAsRead();
-      const next = items.map((item) => ({ ...item, read: true }));
-      setItems(next);
+      setItems((prev) => prev.map((item) => ({ ...item, read: true })));
       if (onUnreadCountChange) {
         onUnreadCountChange(0);
       }
+      window.dispatchEvent(
+        new CustomEvent('tripforge:notifications-updated', {
+          detail: { unreadCount: 0 },
+        })
+      );
     } catch {
       // Keep UI resilient
     }
@@ -105,7 +116,9 @@ export default function NotificationsPanel({ onClose, onUnreadCountChange }) {
             <p className="tf-notif-panel__subtitle">
               {unreadCount > 0
                 ? `${unreadCount} ${t('notifications.unread', 'unread')}`
-                : t('notifications.empty', 'All caught up')}
+                : items.length > 0
+                ? t('notifications.allCaughtUp', 'All caught up')
+                : t('notifications.empty', 'No notifications right now')}
             </p>
           </div>
           <div className="inline-actions">

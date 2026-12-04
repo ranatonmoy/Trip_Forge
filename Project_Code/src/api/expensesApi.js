@@ -1,4 +1,5 @@
 import apiClient, { unwrap } from './client';
+import { getLocalTodayIso } from '../utils/dateUtils';
 
 export async function getExpenses(tripId) {
   const response = await apiClient.get(`/trips/${tripId}/expenses`);
@@ -11,7 +12,7 @@ export async function addExpense(tripId, payload) {
     amount: Number(payload.amount),
     payerId: payload.payerId,
     participantIds: payload.participantIds,
-    date: payload.date || new Date().toISOString().slice(0, 10),
+    date: payload.date || getLocalTodayIso(),
   });
   return unwrap(response);
 }

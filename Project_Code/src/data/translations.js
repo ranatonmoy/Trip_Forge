@@ -36,6 +36,14 @@ export const translations = {
     'landing.pill': 'EXPEDITION ATELIER · 2026',
     'landing.title': 'Plan unforgettable escapes',
     'landing.titleAccent': 'together',
+    'landing.titlePunct': '.',
+    'landing.previewActive': '01 · ACTIVE',
+    'landing.previewDates': 'Dec 18 – Dec 21',
+    'landing.previewBudget': 'Shared budget tracked',
+    'landing.previewConsensus': 'Live group consensus',
+    'landing.previewVoted': '3 of 4 voted',
+    'landing.footerCopy': '© 2026 TripForge Atelier · Collaborative expedition planning',
+    'landing.footerSub': 'Crafted for mindful travel in Bangladesh & beyond',
     'landing.subtitle':
       'Replace chaotic group chats with one serene, tactile workspace for shared itineraries, quick polls, BDT expense settlements, and collective gear packing.',
     'landing.openTrips': 'Open your trips',
@@ -176,8 +184,14 @@ export const translations = {
     'auth.haveAccount': 'Already registered?',
     'auth.quickDemo': 'Quick demo sign-in',
 
+    // Profile
+    'profile.title': 'Profile',
+    'profile.subtitle': 'Manage how your name and details appear to trip collaborators.',
+
     // Notifications Panel
     'notifications.panelTitle': 'Notifications',
+    'notifications.unread': 'unread',
+    'notifications.allCaughtUp': 'All caught up.',
     'notifications.markAllRead': 'Mark all as read',
     'notifications.empty': 'No notifications right now',
     'notifications.emptyDesc': 'New updates from your trips will appear here.',
@@ -190,6 +204,7 @@ export const translations = {
     'common.edit': 'Edit',
     'common.back': 'Back',
     'common.close': 'Close',
+    'common.refresh': 'Refresh',
     'common.loading': 'Loading...',
   },
 
@@ -228,6 +243,14 @@ export const translations = {
     'landing.pill': 'অভিযান কেন্দ্র · ২০২৬',
     'landing.title': 'অবিস্মরণীয় ভ্রমণের পরিকল্পনা করুন',
     'landing.titleAccent': 'একসাথে',
+    'landing.titlePunct': '।',
+    'landing.previewActive': '০১ · সক্রিয়',
+    'landing.previewDates': '১৮ ডিসে – ২১ ডিসে',
+    'landing.previewBudget': 'যৌথ বাজেট ট্র্যাক করা হয়েছে',
+    'landing.previewConsensus': 'গ্রুপের মতামত',
+    'landing.previewVoted': '৪ জনের ৩ জন ভোট দিয়েছেন',
+    'landing.footerCopy': '© ২০২৬ ট্রিপফোর্জ অ্যাটেলিয়ার · যৌথ ভ্রমণ পরিকল্পনা',
+    'landing.footerSub': 'বাংলাদেশ ও এর বাইরে সচেতন ভ্রমণের জন্য নির্মিত',
     'landing.subtitle':
       'এলোমেলো গ্রুপ চ্যাটের ঝামেলা ভুলে যান—একত্রিত ভ্রমণসূচি, দ্রুত ভোট, টাকা-পয়সার নিখুঁত হিসাব ও যৌথ প্যাকিংয়ের জন্য একটি শান্ত ও চমৎকার কর্মক্ষেত্র।',
     'landing.openTrips': 'আপনার ট্রিপে যান',
@@ -368,8 +391,14 @@ export const translations = {
     'auth.haveAccount': 'ইতিমধ্যে অ্যাকাউন্ট আছে?',
     'auth.quickDemo': 'সহজ ডেমো লগইন',
 
+    // Profile
+    'profile.title': 'প্রোফাইল',
+    'profile.subtitle': 'ভ্রমণ সঙ্গীদের কাছে আপনার নাম ও তথ্য কীভাবে দেখাবে তা পরিচালনা করুন।',
+
     // Notifications Panel
     'notifications.panelTitle': 'বিজ্ঞপ্তি',
+    'notifications.unread': 'অপঠিত',
+    'notifications.allCaughtUp': 'সব বিজ্ঞপ্তি পড়া হয়েছে।',
     'notifications.markAllRead': 'সব পঠিত চিহ্নিত করুন',
     'notifications.empty': 'নতুন কোনো বিজ্ঞপ্তি নেই',
     'notifications.emptyDesc': 'আপনার ট্রিপের নতুন আপডেটগুলো এখানে প্রদর্শিত হবে।',
@@ -382,6 +411,7 @@ export const translations = {
     'common.edit': 'সম্পাদনা',
     'common.back': 'ফিরে যান',
     'common.close': 'বন্ধ করুন',
+    'common.refresh': 'রিফ্রেশ',
     'common.loading': 'লোড হচ্ছে...',
   },
 };

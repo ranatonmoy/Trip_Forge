@@ -1,3 +1,4 @@
+import { Component } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import { AuthProvider } from './context/AuthContext';
@@ -24,6 +25,46 @@ import TripSummaryPage from './pages/trip/TripSummaryPage';
 import TripWorkspaceLayout from './pages/trip/TripWorkspaceLayout';
 import ProtectedRoute from './routes/ProtectedRoute';
 
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      message: error?.message || 'An unexpected rendering error occurred.',
+    };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="container page-section">
+          <div className="tf-empty" style={{ maxWidth: '520px', marginInline: 'auto' }}>
+            <h1 className="tf-empty__title">Something went wrong</h1>
+            <p className="tf-empty__description">{this.state.message}</p>
+            <div className="tf-empty__action">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  this.setState({ hasError: false, message: '' });
+                  window.location.assign('/dashboard');
+                }}
+              >
+                Return to Dashboard
+              </button>
+            </div>
+          </div>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function NotFoundPage() {
   return (
     <main className="container page-section">
@@ -48,6 +89,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <Navbar />
+          <AppErrorBoundary>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -118,6 +160,7 @@ export default function App() {
 
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </AppErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </LanguageProvider>

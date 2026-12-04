@@ -3,8 +3,7 @@ import { auth, tripMember } from '../middleware/index.js';
 import * as controller from '../controllers/weatherController.js';
 
 const router = Router();
-router.use(auth);
 
-router.get('/trips/:tripId/weather', tripMember, controller.getTripWeather);
+router.get('/trips/:tripId/weather', auth, tripMember, controller.getTripWeather);
 
 export default router;

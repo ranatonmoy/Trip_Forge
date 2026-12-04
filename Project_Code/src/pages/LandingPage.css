@@ -253,6 +253,10 @@
   border: 1px solid var(--badge-border);
 }
 
+[data-theme="dark"] .tf-pillar-icon--walnut {
+  color: var(--accent-primary);
+}
+
 .tf-pillar-icon--cognac {
   background-color: var(--accent-warm-soft);
   color: var(--accent-warm);

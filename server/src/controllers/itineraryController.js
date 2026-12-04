@@ -13,15 +13,22 @@ export async function reorder(req, res) {
   if (Array.isArray(req.validated.orderedIds)) {
     return ok(
       res,
-      await itineraryService.reorderByIds(req.params.tripId, {
-        day: req.validated.day,
-        orderedIds: req.validated.orderedIds,
-      })
+      await itineraryService.reorderByIds(
+        req.params.tripId,
+        {
+          day: req.validated.day,
+          orderedIds: req.validated.orderedIds,
+        },
+        req.user
+      )
     );
   }
 
   const { day, activityId, direction } = req.validated;
-  return ok(res, await itineraryService.reorder(req.params.tripId, day, activityId, direction));
+  return ok(
+    res,
+    await itineraryService.reorder(req.params.tripId, day, activityId, direction, req.user)
+  );
 }
 
 export async function update(req, res) {

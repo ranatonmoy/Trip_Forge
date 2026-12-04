@@ -41,12 +41,25 @@ export default function TripItineraryPage() {
   const { trip } = useOutletContext();
   const { user } = useAuth();
 
-  const days = getTripDays(trip.startDate, trip.endDate);
+  const baseDays = getTripDays(trip.startDate, trip.endDate);
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reorderError, setReorderError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  const extraDayNumbers = [...new Set(activities.map((a) => a.day))]
+    .filter((d) => d > baseDays.length)
+    .sort((a, b) => a - b);
+  const days = [
+    ...baseDays,
+    ...extraDayNumbers.map((dayNumber) => ({
+      dayNumber,
+      date: '',
+      label: `Day ${dayNumber}`,
+      formattedDate: 'Outside current trip dates',
+    })),
+  ];
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -154,11 +167,12 @@ export default function TripItineraryPage() {
   }
 
   async function handleDelete(activityId) {
+    setReorderError('');
     try {
       await deleteActivity(trip.id, activityId);
       setActivities((prev) => prev.filter((item) => item.id !== activityId));
-    } catch {
-      // Keep UI safe
+    } catch (err) {
+      setReorderError(err.message || 'Could not delete activity.');
     }
   }
 
@@ -446,26 +460,30 @@ export default function TripItineraryPage() {
                                 )}
                               </div>
 
-                              <div className="inline-actions" style={{ gap: '2px' }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-sm btn-icon"
-                                  onClick={() => openEditModal(item)}
-                                  aria-label={`Edit ${item.title}`}
-                                  title="Edit"
-                                >
-                                  <EditIcon size={14} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-sm btn-icon"
-                                  onClick={() => handleDelete(item.id)}
-                                  aria-label={`Delete ${item.title}`}
-                                  title="Delete"
-                                >
-                                  <TrashIcon size={14} />
-                                </button>
-                              </div>
+                              {(trip.userRole === 'Trip Creator' ||
+                                !item.createdBy ||
+                                item.createdBy === user?.id) && (
+                                <div className="inline-actions" style={{ gap: '2px' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm btn-icon"
+                                    onClick={() => openEditModal(item)}
+                                    aria-label={`Edit ${item.title}`}
+                                    title="Edit"
+                                  >
+                                    <EditIcon size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm btn-icon"
+                                    onClick={() => handleDelete(item.id)}
+                                    aria-label={`Delete ${item.title}`}
+                                    title="Delete"
+                                  >
+                                    <TrashIcon size={14} />
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </article>
                         );

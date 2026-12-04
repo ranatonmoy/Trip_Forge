@@ -18,25 +18,13 @@ export default function WeatherCard({
   initialWeather = null,
   readOnly = false,
 }) {
-  const [weather, setWeather] = useState(initialWeather);
-  const [loading, setLoading] = useState(!initialWeather);
+  const [fetchedWeather, setFetchedWeather] = useState(null);
+  const [loading, setLoading] = useState(!initialWeather && Boolean(tripId));
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (initialWeather) {
-      setWeather(initialWeather);
-      setLoading(false);
-      setError('');
-      return undefined;
-    }
-    if (!tripId) {
-      setLoading(false);
-      setWeather({
-        available: false,
-        reason: `Live forecast data for "${destination || 'this destination'}" is unavailable.`,
-        outlook: [],
-      });
+    if (initialWeather || !tripId) {
       return undefined;
     }
 
@@ -46,7 +34,7 @@ export default function WeatherCard({
       try {
         const data = await getTripWeather(tripId);
         if (!active) return;
-        setWeather(data);
+        setFetchedWeather(data);
         setError('');
       } catch (err) {
         if (!active) return;
@@ -61,6 +49,18 @@ export default function WeatherCard({
       active = false;
     };
   }, [tripId, destination, initialWeather, reloadKey]);
+
+  const weather = initialWeather
+    ? initialWeather
+    : !tripId
+    ? {
+        available: false,
+        reason: `Live forecast data for "${destination || 'this destination'}" is unavailable.`,
+        outlook: [],
+      }
+    : fetchedWeather;
+  const effectiveLoading = initialWeather || !tripId ? false : loading;
+  const effectiveError = initialWeather || !tripId ? '' : error;
 
   function handleRefresh() {
     if (!tripId) return;
@@ -87,15 +87,15 @@ export default function WeatherCard({
         )
       }
     >
-      {loading ? (
+      {effectiveLoading ? (
         <Loader inline label="Checking weather forecast..." />
-      ) : error ? (
+      ) : effectiveError ? (
         <div className="tf-weather__fallback" role="alert">
           <div className="tf-weather__fallback-head">
             <AlertCircleIcon size={18} />
             <div>
               <p className="tf-weather__fallback-title">Weather unavailable</p>
-              <p className="tf-weather__fallback-text">{error}</p>
+              <p className="tf-weather__fallback-text">{effectiveError}</p>
             </div>
           </div>
           {!readOnly && tripId && (
