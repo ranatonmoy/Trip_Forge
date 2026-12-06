@@ -32,7 +32,7 @@ export default function WeatherCard({
 
     async function fetchWeather() {
       try {
-        const data = await getTripWeather(tripId);
+        const data = await getTripWeather(tripId, { refresh: reloadKey > 0 });
         if (!active) return;
         setFetchedWeather(data);
         setError('');
@@ -182,7 +182,9 @@ export default function WeatherCard({
 
           <div className="tf-weather__footer">
             <span className="tf-weather__footer-note">
-              5-day outlook · Powered by Open-Meteo
+              {weather.stale
+                ? '5-day outlook · Cached forecast (live service temporarily unavailable)'
+                : `5-day outlook · Powered by ${weather.source === 'met.no' ? 'MET Norway' : 'Open-Meteo'}`}
             </span>
           </div>
         </div>

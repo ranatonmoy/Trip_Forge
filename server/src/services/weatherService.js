@@ -35,6 +35,19 @@ export function describeWeatherCode(code) {
   return { condition: 'Mild conditions', icon: 'partly-cloudy' };
 }
 
+function describeMetSymbol(symbolCode = '') {
+  const s = String(symbolCode).toLowerCase();
+  if (s.includes('thunder')) return { condition: 'Thunderstorm', icon: 'storm', code: 95 };
+  if (s.includes('rain') || s.includes('sleet')) return { condition: 'Rain showers', icon: 'rain', code: 61 };
+  if (s.includes('snow')) return { condition: 'Snow', icon: 'cloud', code: 71 };
+  if (s.includes('fog')) return { condition: 'Misty fog', icon: 'fog', code: 45 };
+  if (s.includes('clearsky')) return { condition: 'Clear sky', icon: 'sun', code: 0 };
+  if (s.includes('fair')) return { condition: 'Mainly clear', icon: 'sun', code: 1 };
+  if (s.includes('partlycloudy')) return { condition: 'Partly cloudy', icon: 'partly-cloudy', code: 2 };
+  if (s.includes('cloudy')) return { condition: 'Overcast', icon: 'cloud', code: 3 };
+  return { condition: 'Mild conditions', icon: 'partly-cloudy', code: 2 };
+}
+
 function formatDayLabel(isoDate, idx) {
   if (idx === 0) return 'Today';
   const dt = new Date(`${isoDate}T00:00:00Z`);
@@ -52,9 +65,38 @@ function findKnownCoordinates(destination) {
   return null;
 }
 
+async function fetchJsonWithRetry(url, options = {}, { retries = 1, timeoutMs = 8000 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!response.ok) {
+        const err = new Error(`HTTP ${response.status} from ${url}`);
+        err.status = response.status;
+        throw err;
+      }
+      return await response.json();
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function resolveCoordinates(destination, latitude, longitude) {
   if (latitude != null && longitude != null) {
     return { lat: Number(latitude), lng: Number(longitude), name: destination };
+  }
+
+  const known = findKnownCoordinates(destination);
+  if (known) {
+    return known;
   }
 
   const primaryPlace = String(destination || '')
@@ -64,124 +106,185 @@ async function resolveCoordinates(destination, latitude, longitude) {
   if (primaryPlace) {
     try {
       const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(primaryPlace)}&count=1&language=en&format=json`;
-      const geoRes = await fetch(geoUrl, { signal: AbortSignal.timeout(6000) });
-      if (geoRes.ok) {
-        const geoJson = await geoRes.json();
-        const hit = geoJson?.results?.[0];
-        if (hit) {
-          const label = hit.country ? `${hit.name}, ${hit.country}` : hit.name;
-          return { lat: Number(hit.latitude), lng: Number(hit.longitude), name: label };
-        }
+      const geoJson = await fetchJsonWithRetry(geoUrl, {}, { retries: 1, timeoutMs: 6000 });
+      const hit = geoJson?.results?.[0];
+      if (hit) {
+        const label = hit.country ? `${hit.name}, ${hit.country}` : hit.name;
+        return { lat: Number(hit.latitude), lng: Number(hit.longitude), name: label };
       }
     } catch {
-      // Fall through to local lookup
+      // Geocoding failed
     }
   }
 
-  return findKnownCoordinates(destination);
+  return null;
 }
 
-export async function fetchWeatherForDestination({ destination, latitude, longitude }) {
-  const destinationLabel = String(destination || '').trim();
-  if (!destinationLabel) {
+async function fetchFromOpenMeteo(coords, destinationLabel) {
+  const forecastUrl =
+    `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(coords.lat)}` +
+    `&longitude=${encodeURIComponent(coords.lng)}` +
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+    `&forecast_days=5&timezone=auto`;
+
+  const json = await fetchJsonWithRetry(forecastUrl, {}, { retries: 1, timeoutMs: 8000 });
+  const current = json.current || {};
+  const daily = json.daily || {};
+  const currentDesc = describeWeatherCode(current.weather_code);
+
+  const times = Array.isArray(daily.time) ? daily.time : [];
+  const outlook = times.slice(0, 5).map((date, idx) => {
+    const code = daily.weather_code?.[idx] ?? 0;
+    const desc = describeWeatherCode(code);
+    const tempMin = Math.round(Number(daily.temperature_2m_min?.[idx] ?? 0));
+    const tempMax = Math.round(Number(daily.temperature_2m_max?.[idx] ?? 0));
+    const precipitationChance = Math.round(
+      Number(daily.precipitation_probability_max?.[idx] ?? 0)
+    );
+
     return {
-      available: false,
-      reason: 'No destination set for this trip.',
-      outlook: [],
+      date,
+      day: formatDayLabel(date, idx),
+      condition: desc.condition,
+      summary: desc.condition,
+      weatherCode: Number(code),
+      icon: desc.icon,
+      tempMin,
+      tempMax,
+      lowC: tempMin,
+      highC: tempMax,
+      precipitationChance,
     };
+  });
+
+  return {
+    available: true,
+    source: 'open-meteo',
+    location: coords.name || destinationLabel,
+    temperatureC: Math.round(Number(current.temperature_2m ?? 0)),
+    feelsLikeC: Math.round(Number(current.apparent_temperature ?? current.temperature_2m ?? 0)),
+    condition: currentDesc.condition,
+    weatherCode: Number(current.weather_code ?? 0),
+    icon: currentDesc.icon,
+    rainChancePercent: outlook[0]?.precipitationChance ?? 0,
+    humidityPercent: Math.round(Number(current.relative_humidity_2m ?? 0)),
+    windKmh: Math.round(Number(current.wind_speed_10m ?? 0)),
+    outlook,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+async function fetchFromMetNo(coords, destinationLabel) {
+  const lat = Number(coords.lat).toFixed(4);
+  const lng = Number(coords.lng).toFixed(4);
+  const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lng}`;
+  const json = await fetchJsonWithRetry(
+    url,
+    { headers: { 'User-Agent': 'TripForge/1.0' } },
+    { retries: 1, timeoutMs: 8000 }
+  );
+
+  const series = json?.properties?.timeseries;
+  if (!Array.isArray(series) || series.length === 0) {
+    throw new Error('MET Norway returned empty timeseries');
   }
 
-  const hasCoords =
-    latitude != null &&
-    longitude != null &&
-    Number.isFinite(Number(latitude)) &&
-    Number.isFinite(Number(longitude));
-  const cacheKey = hasCoords
-    ? `${destinationLabel.toLowerCase()}@${Number(latitude).toFixed(3)},${Number(longitude).toFixed(3)}`
-    : destinationLabel.toLowerCase();
+  const nowDetails = series[0]?.data?.instant?.details || {};
+  const nowSymbol =
+    series[0]?.data?.next_1_hours?.summary?.symbol_code ||
+    series[0]?.data?.next_6_hours?.summary?.symbol_code ||
+    '';
+  const currentDesc = describeMetSymbol(nowSymbol);
 
-  const cached = await db('weather_cache')
-    .where({ destination: cacheKey })
-    .andWhere('expires_at', '>', new Date())
-    .first();
+  const byDay = new Map();
+  for (const entry of series) {
+    const date = String(entry.time || '').slice(0, 10);
+    if (!date) continue;
+    const temp = Number(entry.data?.instant?.details?.air_temperature);
+    const symbol =
+      entry.data?.next_6_hours?.summary?.symbol_code ||
+      entry.data?.next_1_hours?.summary?.symbol_code ||
+      '';
+    const precipMm = Number(
+      entry.data?.next_6_hours?.details?.precipitation_amount ??
+        entry.data?.next_1_hours?.details?.precipitation_amount ??
+        0
+    );
 
-  if (cached) {
-    try {
-      return JSON.parse(cached.payload);
-    } catch {
-      // Ignore corrupt cache row and refresh
+    if (!byDay.has(date)) {
+      byDay.set(date, { temps: [], symbols: [], hasRain: false });
+    }
+    const bucket = byDay.get(date);
+    if (Number.isFinite(temp)) bucket.temps.push(temp);
+    if (symbol) bucket.symbols.push(symbol);
+    if (precipMm > 0.1 || symbol.includes('rain') || symbol.includes('thunder')) {
+      bucket.hasRain = true;
     }
   }
 
-  try {
-    const coords = await resolveCoordinates(destinationLabel, hasCoords ? latitude : null, hasCoords ? longitude : null);
-    if (!coords) {
-      return {
-        available: false,
-        location: destinationLabel,
-        reason: `Could not resolve coordinates for "${destinationLabel}".`,
-        outlook: [],
-      };
-    }
-
-    const forecastUrl =
-      `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(coords.lat)}` +
-      `&longitude=${encodeURIComponent(coords.lng)}` +
-      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
-      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
-      `&forecast_days=5&timezone=auto`;
-
-    const response = await fetch(forecastUrl, { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) {
-      throw new Error(`Open-Meteo returned HTTP ${response.status}`);
-    }
-
-    const json = await response.json();
-    const current = json.current || {};
-    const daily = json.daily || {};
-    const currentDesc = describeWeatherCode(current.weather_code);
-
-    const times = Array.isArray(daily.time) ? daily.time : [];
-    const outlook = times.slice(0, 5).map((date, idx) => {
-      const code = daily.weather_code?.[idx] ?? 0;
-      const desc = describeWeatherCode(code);
-      const tempMin = Math.round(Number(daily.temperature_2m_min?.[idx] ?? 0));
-      const tempMax = Math.round(Number(daily.temperature_2m_max?.[idx] ?? 0));
-      const precipitationChance = Math.round(
-        Number(daily.precipitation_probability_max?.[idx] ?? 0)
-      );
-
+  const outlook = Array.from(byDay.entries())
+    .slice(0, 5)
+    .map(([date, bucket], idx) => {
+      const midSymbol = bucket.symbols[Math.floor(bucket.symbols.length / 2)] || nowSymbol;
+      const desc = describeMetSymbol(midSymbol);
+      const tempMin = bucket.temps.length ? Math.round(Math.min(...bucket.temps)) : 0;
+      const tempMax = bucket.temps.length ? Math.round(Math.max(...bucket.temps)) : 0;
       return {
         date,
         day: formatDayLabel(date, idx),
         condition: desc.condition,
         summary: desc.condition,
-        weatherCode: Number(code),
+        weatherCode: desc.code,
         icon: desc.icon,
         tempMin,
         tempMax,
         lowC: tempMin,
         highC: tempMax,
-        precipitationChance,
+        precipitationChance: bucket.hasRain ? 60 : 10,
       };
     });
 
-    const payload = {
-      available: true,
-      source: 'open-meteo',
-      location: coords.name || destinationLabel,
-      temperatureC: Math.round(Number(current.temperature_2m ?? 0)),
-      feelsLikeC: Math.round(Number(current.apparent_temperature ?? current.temperature_2m ?? 0)),
-      condition: currentDesc.condition,
-      weatherCode: Number(current.weather_code ?? 0),
-      icon: currentDesc.icon,
-      rainChancePercent: outlook[0]?.precipitationChance ?? 0,
-      humidityPercent: Math.round(Number(current.relative_humidity_2m ?? 0)),
-      windKmh: Math.round(Number(current.wind_speed_10m ?? 0)),
-      outlook,
-      fetchedAt: new Date().toISOString(),
-    };
+  const tempC = Math.round(Number(nowDetails.air_temperature ?? 0));
+  const windKmh = Math.round(Number(nowDetails.wind_speed ?? 0) * 3.6);
 
+  return {
+    available: true,
+    source: 'met.no',
+    location: coords.name || destinationLabel,
+    temperatureC: tempC,
+    feelsLikeC: tempC,
+    condition: currentDesc.condition,
+    weatherCode: currentDesc.code,
+    icon: currentDesc.icon,
+    rainChancePercent: outlook[0]?.precipitationChance ?? 0,
+    humidityPercent: Math.round(Number(nowDetails.relative_humidity ?? 0)),
+    windKmh,
+    outlook,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+async function readCache(cacheKey, { allowExpired = false } = {}) {
+  try {
+    let query = db('weather_cache').where({ destination: cacheKey });
+    if (!allowExpired) {
+      query = query.andWhere('expires_at', '>', new Date());
+    }
+    const cached = await query.first();
+    if (!cached) return null;
+    const parsed = JSON.parse(cached.payload);
+    if (parsed && parsed.available) {
+      return parsed;
+    }
+  } catch {
+    // Ignore cache read/parse failures
+  }
+  return null;
+}
+
+async function writeCache(cacheKey, payload) {
+  try {
     const expiresAt = new Date(Date.now() + CACHE_TTL_MS);
     await db('weather_cache')
       .insert({
@@ -194,14 +297,90 @@ export async function fetchWeatherForDestination({ destination, latitude, longit
         payload: JSON.stringify(payload),
         expires_at: expiresAt,
       });
-
-    return payload;
   } catch {
+    // Cache write errors should not fail a live weather response
+  }
+}
+
+export async function fetchWeatherForDestination({
+  destination,
+  latitude,
+  longitude,
+  forceRefresh = false,
+}) {
+  const destinationLabel = String(destination || '').trim();
+  if (!destinationLabel) {
     return {
       available: false,
-      location: destinationLabel,
-      reason: 'Weather service could not be reached right now. Showing fallback guidance.',
+      reason: 'No destination set for this trip.',
       outlook: [],
     };
   }
+
+  const hasCoords =
+    latitude != null &&
+    longitude != null &&
+    latitude !== '' &&
+    longitude !== '' &&
+    Number.isFinite(Number(latitude)) &&
+    Number.isFinite(Number(longitude));
+  const cacheKey = hasCoords
+    ? `${destinationLabel.toLowerCase()}@${Number(latitude).toFixed(3)},${Number(longitude).toFixed(3)}`
+    : destinationLabel.toLowerCase();
+
+  if (!forceRefresh) {
+    const freshCached = await readCache(cacheKey);
+    if (freshCached) {
+      return freshCached;
+    }
+  }
+
+  const coords = await resolveCoordinates(
+    destinationLabel,
+    hasCoords ? latitude : null,
+    hasCoords ? longitude : null
+  );
+
+  if (!coords) {
+    return {
+      available: false,
+      location: destinationLabel,
+      reason: `Could not resolve coordinates for "${destinationLabel}".`,
+      outlook: [],
+    };
+  }
+
+  let payload = null;
+  try {
+    payload = await fetchFromOpenMeteo(coords, destinationLabel);
+  } catch {
+    try {
+      payload = await fetchFromMetNo(coords, destinationLabel);
+    } catch {
+      payload = null;
+    }
+  }
+
+  if (payload) {
+    await writeCache(cacheKey, payload);
+    return payload;
+  }
+
+  const staleCached =
+    (await readCache(cacheKey, { allowExpired: true })) ||
+    (await readCache(destinationLabel.toLowerCase(), { allowExpired: true }));
+
+  if (staleCached) {
+    return {
+      ...staleCached,
+      stale: true,
+    };
+  }
+
+  return {
+    available: false,
+    location: destinationLabel,
+    reason: 'Weather service could not be reached right now. Please try again shortly.',
+    outlook: [],
+  };
 }
