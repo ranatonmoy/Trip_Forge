@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const TEST_DB_PATH = './data/test.sqlite';
+const TEST_SEED_PASSWORD = 'test-seed-password';
 process.env.DB_FILENAME = TEST_DB_PATH;
 process.env.NODE_ENV = 'test';
+process.env.SEED_DEMO_PASSWORD = TEST_SEED_PASSWORD;
 
 let app;
 let db;
@@ -52,7 +54,7 @@ describe('TripForge API', () => {
   it('returns 403 for a trip the user does not belong to', async () => {
     const login = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo-samira@tripforge.test', password: 'password123' });
+      .send({ email: 'demo-samira@tripforge.test', password: TEST_SEED_PASSWORD });
     const res = await request(app)
       .get('/api/trips/trip-1')
       .set('Authorization', `Bearer ${login.body.data.token}`);
@@ -62,7 +64,7 @@ describe('TripForge API', () => {
   it('rejects a second poll vote and blocks non-creator from closing another member poll', async () => {
     const creatorLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo-tonmoy@tripforge.test', password: 'tonmoy1234' });
+      .send({ email: 'demo-tonmoy@tripforge.test', password: TEST_SEED_PASSWORD });
     const second = await request(app)
       .post('/api/trips/trip-1/polls/poll-1/vote')
       .set('Authorization', `Bearer ${creatorLogin.body.data.token}`)
@@ -71,7 +73,7 @@ describe('TripForge API', () => {
 
     const memberLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo-arafat@tripforge.test', password: 'password123' });
+      .send({ email: 'demo-arafat@tripforge.test', password: TEST_SEED_PASSWORD });
     const closeAttempt = await request(app)
       .patch('/api/trips/trip-1/polls/poll-1/close')
       .set('Authorization', `Bearer ${memberLogin.body.data.token}`);
@@ -81,7 +83,7 @@ describe('TripForge API', () => {
   it('blocks non-creator from changing public share settings', async () => {
     const memberLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo-arafat@tripforge.test', password: 'password123' });
+      .send({ email: 'demo-arafat@tripforge.test', password: TEST_SEED_PASSWORD });
     const res = await request(app)
       .patch('/api/trips/trip-1/share')
       .set('Authorization', `Bearer ${memberLogin.body.data.token}`)
@@ -92,7 +94,7 @@ describe('TripForge API', () => {
   it('handles empty PATCH payloads and participant-only expense updates without 500', async () => {
     const creatorLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+      .send({ email: 'demo1@tripforge.test', password: TEST_SEED_PASSWORD });
     const token = creatorLogin.body.data.token;
 
     const emptyProfile = await request(app)
@@ -123,7 +125,7 @@ describe('TripForge API', () => {
   it('persists idea review status (rejected/accepted) and returns ISO joinedAt for members', async () => {
     const creatorLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+      .send({ email: 'demo1@tripforge.test', password: TEST_SEED_PASSWORD });
     const token = creatorLogin.body.data.token;
 
     const membersRes = await request(app)
@@ -150,7 +152,7 @@ describe('TripForge API', () => {
   it('validates trip dates, packing null assignee, and template clone payloads', async () => {
     const creatorLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+      .send({ email: 'demo1@tripforge.test', password: TEST_SEED_PASSWORD });
     const token = creatorLogin.body.data.token;
 
     const invalidDateTrip = await request(app)
@@ -192,7 +194,7 @@ describe('TripForge API', () => {
   it('lists discussions with batched author/reply details and identical response shape', async () => {
     const creatorLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+      .send({ email: 'demo1@tripforge.test', password: TEST_SEED_PASSWORD });
     const token = creatorLogin.body.data.token;
 
     const listRes = await request(app)
@@ -233,7 +235,7 @@ describe('TripForge API', () => {
   it('lists expenses with batched payer and participant details and identical response shape', async () => {
     const creatorLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+      .send({ email: 'demo1@tripforge.test', password: TEST_SEED_PASSWORD });
     const token = creatorLogin.body.data.token;
 
     const listRes = await request(app)

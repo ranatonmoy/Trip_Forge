@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 
 export async function seed(knex) {
@@ -28,14 +29,16 @@ export async function seed(knex) {
   if (knex.client.config.client === 'better-sqlite3') await knex.raw('PRAGMA foreign_keys = ON');
 
   const now = new Date();
+  const demoPassword =
+    process.env.SEED_DEMO_PASSWORD || crypto.randomBytes(16).toString('hex');
   const users = [
-    ['user-joy', 'Joy M', 'bijoyhasan1612@gmail.com', '@1111111', 'Love to explore'],
-    ['user-1', 'Mahmud Rana Tonmoy', 'ranatonmoy33@gmail.com', 'tonmoy1234', 'Software Engineering student organizing semester break trips.'],
-    ['user-demo-tonmoy', 'Mahmud Rana Tonmoy (Demo)', 'demo-tonmoy@tripforge.test', 'tonmoy1234', 'Demo test account for Tonmoy.'],
-    ['user-2', 'Arafat Hossain', 'demo-arafat@tripforge.test', 'password123', 'Route planner and sunrise hiker.'],
-    ['user-3', 'Nadia Karim', 'demo-nadia@tripforge.test', 'password123', 'Always tracks receipts and group coffee runs.'],
-    ['user-4', 'Tariq Hasan', 'demo-tariq@tripforge.test', 'password123', 'Food spots, ferries, and camera gear.'],
-    ['user-5', 'Samira Chowdhury', 'demo-samira@tripforge.test', 'password123', 'Checklist keeper and train timetable nerd.'],
+    ['user-joy', 'Demo User Joy', 'demo-joy@tripforge.test', demoPassword, 'Love to explore'],
+    ['user-1', 'Demo User 1', 'demo1@tripforge.test', demoPassword, 'Software Engineering student organizing semester break trips.'],
+    ['user-demo-tonmoy', 'Demo User 1B', 'demo-tonmoy@tripforge.test', demoPassword, 'Demo test account.'],
+    ['user-2', 'Demo User 2', 'demo-arafat@tripforge.test', demoPassword, 'Route planner and sunrise hiker.'],
+    ['user-3', 'Demo User 3', 'demo-nadia@tripforge.test', demoPassword, 'Always tracks receipts and group coffee runs.'],
+    ['user-4', 'Demo User 4', 'demo-tariq@tripforge.test', demoPassword, 'Food spots, ferries, and camera gear.'],
+    ['user-5', 'Demo User 5', 'demo-samira@tripforge.test', demoPassword, 'Checklist keeper and train timetable nerd.'],
   ];
 
   await knex('users').insert(
