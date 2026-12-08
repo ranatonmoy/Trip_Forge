@@ -188,4 +188,72 @@ describe('TripForge API', () => {
     expect(unassignPack.status).toBe(200);
     expect(unassignPack.body.data.assigneeId).toBe('');
   });
+
+  it('lists discussions with batched author/reply details and identical response shape', async () => {
+    const creatorLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+    const token = creatorLogin.body.data.token;
+
+    const listRes = await request(app)
+      .get('/api/trips/trip-1/discussion')
+      .set('Authorization', `Bearer ${token}`);
+    expect(listRes.status).toBe(200);
+    expect(Array.isArray(listRes.body.data)).toBe(true);
+    expect(listRes.body.data.length).toBeGreaterThan(0);
+
+    const firstPost = listRes.body.data[0];
+    expect(firstPost).toEqual(
+      expect.objectContaining({
+        id: expect.any(String),
+        authorId: expect.any(String),
+        authorName: expect.any(String),
+        authorRole: expect.any(String),
+        content: expect.any(String),
+        createdAt: expect.any(String),
+        replies: expect.any(Array),
+      })
+    );
+
+    const postWithReplies = listRes.body.data.find((p) => p.replies.length > 0);
+    if (postWithReplies) {
+      expect(postWithReplies.replies[0]).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          authorId: expect.any(String),
+          authorName: expect.any(String),
+          authorRole: expect.any(String),
+          content: expect.any(String),
+          createdAt: expect.any(String),
+        })
+      );
+    }
+  });
+
+  it('lists expenses with batched payer and participant details and identical response shape', async () => {
+    const creatorLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ranatonmoy33@gmail.com', password: 'tonmoy1234' });
+    const token = creatorLogin.body.data.token;
+
+    const listRes = await request(app)
+      .get('/api/trips/trip-1/expenses')
+      .set('Authorization', `Bearer ${token}`);
+    expect(listRes.status).toBe(200);
+    expect(Array.isArray(listRes.body.data)).toBe(true);
+    expect(listRes.body.data.length).toBeGreaterThan(0);
+
+    const firstExpense = listRes.body.data[0];
+    expect(firstExpense).toEqual(
+      expect.objectContaining({
+        id: expect.any(String),
+        title: expect.any(String),
+        amount: expect.any(Number),
+        payerId: expect.any(String),
+        payerName: expect.any(String),
+        participantIds: expect.any(Array),
+        date: expect.any(String),
+      })
+    );
+  });
 });

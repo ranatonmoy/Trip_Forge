@@ -24,23 +24,40 @@ export async function list(req, res) {
       { column: 'date', order: 'desc' },
       { column: 'id', order: 'desc' },
     ]);
-  const out = [];
-  for (const row of rows) {
-    const payer = await db('users').where({ id: row.payer_id }).first();
-    const participants = await db('expense_participants')
-      .where({ expense_id: row.id })
-      .orderBy('user_id', 'asc')
-      .select('user_id');
-    out.push({
-      id: row.id,
-      title: row.title,
-      amount: paiseToBd(row.amount_paise),
-      payerId: row.payer_id,
-      payerName: payer?.name || 'Former member',
-      participantIds: participants.map((p) => p.user_id),
-      date: row.date,
-    });
+
+  if (rows.length === 0) {
+    return ok(res, []);
   }
+
+  const payerIds = [...new Set(rows.map((r) => r.payer_id))];
+  const expenseIds = rows.map((r) => r.id);
+
+  const [payers, participants] = await Promise.all([
+    db('users').whereIn('id', payerIds).select('id', 'name'),
+    db('expense_participants')
+      .whereIn('expense_id', expenseIds)
+      .orderBy('user_id', 'asc')
+      .select('expense_id', 'user_id'),
+  ]);
+
+  const payerNameMap = new Map(payers.map((u) => [u.id, u.name]));
+  const participantsByExpenseId = new Map();
+  for (const participant of participants) {
+    const listForExpense = participantsByExpenseId.get(participant.expense_id) || [];
+    listForExpense.push(participant.user_id);
+    participantsByExpenseId.set(participant.expense_id, listForExpense);
+  }
+
+  const out = rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    amount: paiseToBd(row.amount_paise),
+    payerId: row.payer_id,
+    payerName: payerNameMap.get(row.payer_id) || 'Former member',
+    participantIds: participantsByExpenseId.get(row.id) || [],
+    date: row.date,
+  }));
+
   return ok(res, out);
 }
 

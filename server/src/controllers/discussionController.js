@@ -5,47 +5,64 @@ import { toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
 import { ok } from '../utils/response.js';
 
-async function shapePost(post) {
-  const author = await db('users').where({ id: post.author_id }).first();
-  const membership = await db('trip_members')
-    .where({ trip_id: post.trip_id, user_id: post.author_id, status: 'approved' })
-    .first();
+export async function list(req, res) {
+  const tripId = req.params.tripId;
+  const rows = await db('discussion_posts')
+    .where({ trip_id: tripId })
+    .orderBy('created_at', 'desc');
+
+  if (rows.length === 0) {
+    return ok(res, []);
+  }
+
+  const postIds = rows.map((p) => p.id);
   const replies = await db('discussion_replies')
-    .where({ post_id: post.id })
+    .whereIn('post_id', postIds)
     .orderBy('created_at', 'asc');
 
-  const shapedReplies = [];
+  const authorIds = [
+    ...new Set([
+      ...rows.map((p) => p.author_id),
+      ...replies.map((r) => r.author_id),
+    ]),
+  ];
+
+  const [users, memberships] = await Promise.all([
+    db('users').whereIn('id', authorIds).select('id', 'name'),
+    db('trip_members')
+      .where({ trip_id: tripId, status: 'approved' })
+      .whereIn('user_id', authorIds)
+      .select('user_id', 'role'),
+  ]);
+
+  const userNameMap = new Map(users.map((u) => [u.id, u.name]));
+  const memberRoleMap = new Map(memberships.map((m) => [m.user_id, m.role]));
+
+  const repliesByPostId = new Map();
   for (const reply of replies) {
-    const replyAuthor = await db('users').where({ id: reply.author_id }).first();
-    const replyMembership = await db('trip_members')
-      .where({ trip_id: post.trip_id, user_id: reply.author_id, status: 'approved' })
-      .first();
-    shapedReplies.push({
+    const listForPost = repliesByPostId.get(reply.post_id) || [];
+    listForPost.push({
       id: reply.id,
       authorId: reply.author_id,
-      authorName: replyAuthor?.name || 'Trip Member',
-      authorRole: replyMembership?.role || 'Trip Member',
+      authorName: userNameMap.get(reply.author_id) || 'Trip Member',
+      authorRole: memberRoleMap.get(reply.author_id) || 'Trip Member',
       content: reply.content,
       createdAt: toIsoTimestamp(reply.created_at),
     });
+    repliesByPostId.set(reply.post_id, listForPost);
   }
 
-  return {
+  const out = rows.map((post) => ({
     id: post.id,
     authorId: post.author_id,
-    authorName: author?.name || 'Trip Member',
-    authorRole: membership?.role || 'Trip Member',
+    authorName: userNameMap.get(post.author_id) || 'Trip Member',
+    authorRole: memberRoleMap.get(post.author_id) || 'Trip Member',
     content: post.content,
     createdAt: toIsoTimestamp(post.created_at),
-    replies: shapedReplies,
-  };
-}
+    replies: repliesByPostId.get(post.id) || [],
+  }));
 
-export async function list(req, res) {
-  const rows = await db('discussion_posts')
-    .where({ trip_id: req.params.tripId })
-    .orderBy('created_at', 'desc');
-  return ok(res, await Promise.all(rows.map(shapePost)));
+  return ok(res, out);
 }
 
 export async function createPost(req, res) {
