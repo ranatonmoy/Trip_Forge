@@ -26,6 +26,7 @@ import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
 import { getTripDays } from '../../utils/dateUtils';
 import { formatCurrency } from '../../utils/formatters';
+import { reorderActivitiesList } from '../../utils/itineraryReorder';
 import './TripModules.css';
 
 const EMPTY_FORM = {
@@ -205,40 +206,22 @@ export default function TripItineraryPage() {
   }
 
   async function commitDragReorder(sourceId, targetDayNumber, targetActivityId = null) {
-    if (!sourceId || sourceId === targetActivityId) return;
-
     const previous = activities;
-    const draggedItem = previous.find((item) => item.id === sourceId);
-    if (!draggedItem) return;
+    const result = reorderActivitiesList(
+      previous,
+      sourceId,
+      targetDayNumber,
+      targetActivityId
+    );
+    if (!result) return;
 
-    const remaining = previous.filter((item) => item.id !== sourceId);
-    const updatedItem = { ...draggedItem, day: targetDayNumber };
-
-    const targetDayItems = remaining.filter((item) => item.day === targetDayNumber);
-    const insertIndex = targetActivityId
-      ? targetDayItems.findIndex((item) => item.id === targetActivityId)
-      : targetDayItems.length;
-
-    const nextTargetDayItems = [...targetDayItems];
-    if (insertIndex >= 0) {
-      nextTargetDayItems.splice(insertIndex, 0, updatedItem);
-    } else {
-      nextTargetDayItems.push(updatedItem);
-    }
-
-    const otherDayItems = remaining.filter((item) => item.day !== targetDayNumber);
-    const optimistic = [
-      ...otherDayItems,
-      ...nextTargetDayItems.map((item, idx) => ({ ...item, sortOrder: idx })),
-    ];
-
-    setActivities(optimistic);
+    setActivities(result.activities);
     setReorderError('');
 
     try {
       const synced = await reorderItineraryActivities(trip.id, {
         day: targetDayNumber,
-        orderedIds: nextTargetDayItems.map((item) => item.id),
+        orderedIds: result.orderedIds,
       });
       if (Array.isArray(synced)) {
         setActivities(synced);
