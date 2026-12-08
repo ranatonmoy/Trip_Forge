@@ -21,7 +21,7 @@ TripForge is a full-stack collaborative trip planning web application built for 
 
 - **Frontend (`Project_Code/`)**: React 19, Vite, React Router 7, Axios, CSS Variables (light tropical & dark lagoon themes), Oxlint.
 - **Backend (`server/`)**: Node.js, Express 5, Knex.js, SQLite (`better-sqlite3` for local development), PostgreSQL (`pg` for production), Zod validation, JWT (`jsonwebtoken`), `bcrypt`, `helmet`, `express-rate-limit`.
-- **Testing**: Vitest & Supertest (`server/tests/`).
+- **Testing**: Vitest & Supertest (`server/tests/`), Vitest & React Testing Library (`Project_Code/src/test/`).
 - **Deployment**: Vercel (`Project_Code/vercel.json`) for the frontend SPA and Render (`render.yaml`) for the backend API and PostgreSQL database.
 
 ## Repository Structure
@@ -104,6 +104,7 @@ The frontend dev server runs at `http://localhost:5173` and connects to `VITE_AP
 - `npm run build` — Build the production bundle into `dist/`
 - `npm run preview` — Preview the production build locally
 - `npm run lint` — Run Oxlint checks
+- `npm test` — Run Vitest + React Testing Library tests
 
 ## Deployment
 
