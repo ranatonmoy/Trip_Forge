@@ -1,4 +1,5 @@
 import db from '../config/db.js';
+import { emitToUser } from '../realtime/io.js';
 import { toIsoTimestamp } from '../utils/dates.js';
 import { ok } from '../utils/response.js';
 
@@ -40,6 +41,7 @@ export async function markRead(req, res) {
 
   await db('notifications').where({ id: notification.id }).update({ is_read: true });
   const trip = await db('trips').where({ id: notification.trip_id }).first();
+  emitToUser(req.user.id, 'notification:sync', { notificationId: notification.id });
 
   return ok(res, {
     id: notification.id,
@@ -55,5 +57,6 @@ export async function markRead(req, res) {
 
 export async function markAllRead(req, res) {
   await db('notifications').where({ user_id: req.user.id }).update({ is_read: true });
+  emitToUser(req.user.id, 'notification:sync', { all: true });
   return ok(res, []);
 }

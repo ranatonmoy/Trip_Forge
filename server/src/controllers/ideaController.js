@@ -4,6 +4,7 @@ import { newId } from '../utils/ids.js';
 import { bdToPaise, paiseToBd } from '../utils/money.js';
 import { toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
+import { emitToTrip } from '../realtime/io.js';
 import { ok } from '../utils/response.js';
 
 async function shapeIdea(row) {
@@ -83,6 +84,7 @@ export async function vote(req, res) {
       .merge({ value: req.validated.value });
   }
 
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Ideas' });
   return ok(res, await shapeIdea(idea));
 }
 
@@ -98,6 +100,7 @@ export async function markAdded(req, res) {
   idea.added_to_itinerary = true;
   idea.status = true;
   idea.review_status = 'accepted';
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Ideas' });
   return ok(res, await shapeIdea(idea));
 }
 
@@ -117,5 +120,6 @@ export async function updateStatus(req, res) {
 
   idea.status = nextStatus === 'accepted';
   idea.review_status = nextStatus;
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Ideas' });
   return ok(res, await shapeIdea(idea));
 }

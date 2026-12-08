@@ -6,6 +6,7 @@ import {
   markNotificationAsRead,
 } from '../api/notificationsApi';
 import { useLanguage } from '../context/useLanguage';
+import { useSocketEvent } from '../realtime/socket';
 import { formatTimestamp } from '../utils/dateUtils';
 import { filterNotificationsByPrefs } from '../utils/notificationPrefs';
 import EmptyState from './EmptyState';
@@ -54,6 +55,9 @@ export default function NotificationsPanel({ onClose, onUnreadCountChange }) {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
+
+  useSocketEvent('notification:new', () => setReloadKey((k) => k + 1));
+  useSocketEvent('notification:sync', () => setReloadKey((k) => k + 1));
 
   function handleRetry() {
     setLoading(true);

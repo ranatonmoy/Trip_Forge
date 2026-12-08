@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as authApi from '../api/authApi';
+import { connectSocket, disconnectSocket } from '../realtime/socket';
 import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }) {
@@ -14,10 +15,12 @@ export function AuthProvider({ children }) {
         const currentUser = await authApi.getCurrentUser();
         if (mounted) {
           setUser(currentUser);
+          if (currentUser) connectSocket();
         }
       } catch {
         if (mounted) {
           setUser(null);
+          disconnectSocket();
         }
       } finally {
         if (mounted) {
@@ -35,12 +38,14 @@ export function AuthProvider({ children }) {
   async function login(credentials) {
     const { user: loggedInUser } = await authApi.login(credentials);
     setUser(loggedInUser);
+    connectSocket();
     return loggedInUser;
   }
 
   async function register(payload) {
     const { user: createdUser } = await authApi.register(payload);
     setUser(createdUser);
+    connectSocket();
     return createdUser;
   }
 
@@ -53,6 +58,7 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     await authApi.logout();
+    disconnectSocket();
     setUser(null);
   }
 

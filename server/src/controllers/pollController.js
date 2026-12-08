@@ -3,6 +3,7 @@ import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { isUniqueConstraintError, toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
+import { emitToTrip } from '../realtime/io.js';
 import { ok } from '../utils/response.js';
 
 export async function shapePoll(poll) {
@@ -101,6 +102,7 @@ export async function vote(req, res) {
     throw err;
   }
 
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Polls' });
   return ok(res, await shapePoll(poll));
 }
 
@@ -115,7 +117,8 @@ export async function close(req, res) {
   }
 
   if (poll.status === 'closed') {
-    return ok(res, await shapePoll(poll));
+    emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Polls' });
+  return ok(res, await shapePoll(poll));
   }
 
   const updated = await db('polls')
@@ -133,5 +136,6 @@ export async function close(req, res) {
     });
   }
 
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Polls' });
   return ok(res, await shapePoll(poll));
 }

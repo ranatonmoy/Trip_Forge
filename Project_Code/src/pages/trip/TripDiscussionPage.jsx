@@ -11,6 +11,7 @@ import ErrorState from '../../components/ErrorState';
 import { MessageIcon, RefreshIcon } from '../../components/Icons';
 import Loader from '../../components/Loader';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import { formatTimestamp } from '../../utils/dateUtils';
 import { getInitials } from '../../utils/formatters';
 import './TripModules.css';
@@ -61,6 +62,10 @@ export default function TripDiscussionPage() {
       active = false;
     };
   }, [trip.id, reloadKey]);
+
+  useTripRealtime(trip.id, ['Discussion'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   function handleRefresh(isManual) {
     if (isManual) {

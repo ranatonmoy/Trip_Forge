@@ -9,6 +9,7 @@ import { ArrowRightIcon, PlusIcon, TrashIcon, WalletIcon } from '../../component
 import Loader from '../../components/Loader';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import { formatFullDate, getLocalTodayIso } from '../../utils/dateUtils';
 import { calculateExpenseSummary } from '../../utils/expenseCalculator';
 import { formatCurrency, formatExactCurrency } from '../../utils/formatters';
@@ -23,6 +24,10 @@ export default function TripExpensesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, ['Expenses', 'Members'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState('');

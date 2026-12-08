@@ -3,6 +3,7 @@ import db, { withTransaction } from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { generateUniqueInviteCode } from '../utils/inviteCode.js';
+import { emitToTrip, emitToUser, joinUserSocketsToTrip } from '../realtime/io.js';
 import { bdToPaise, paiseToBd } from '../utils/money.js';
 import {
   MAX_MONEY_BDT,
@@ -126,6 +127,8 @@ export async function createTrip(input, user) {
       await trx('itinerary_days').insert(dayRows);
     }
   });
+  joinUserSocketsToTrip(user.id, id);
+  emitToUser(user.id, 'trips:updated', { tripId: id });
   return enrichTrip(id, user.id);
 }
 
@@ -175,5 +178,7 @@ export async function updateTrip(tripId, input) {
     }
   });
 
+  emitToTrip(tripId, 'trip:updated', { tripId, module: 'Overview' });
+  emitToTrip(tripId, 'trips:updated', { tripId });
   return enrichTrip(tripId, current.created_by);
 }

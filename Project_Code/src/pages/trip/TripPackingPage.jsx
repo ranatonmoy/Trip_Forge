@@ -14,6 +14,7 @@ import ErrorState from '../../components/ErrorState';
 import { ListCheckIcon, PlusIcon, TrashIcon } from '../../components/Icons';
 import Loader from '../../components/Loader';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import './TripModules.css';
 
 export default function TripPackingPage() {
@@ -26,6 +27,10 @@ export default function TripPackingPage() {
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, ['Packing', 'Members'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const [filter, setFilter] = useState('all');
   const [itemTitle, setItemTitle] = useState('');

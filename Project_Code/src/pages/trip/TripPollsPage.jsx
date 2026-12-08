@@ -7,6 +7,7 @@ import { CheckIcon, PlusIcon, PollIcon, TrashIcon } from '../../components/Icons
 import Loader from '../../components/Loader';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import { pluralize } from '../../utils/formatters';
 import './TripModules.css';
 
@@ -21,6 +22,10 @@ export default function TripPollsPage() {
   const [votingPollId, setVotingPollId] = useState(null);
   const [closingPollId, setClosingPollId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, ['Polls'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [question, setQuestion] = useState('');

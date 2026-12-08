@@ -5,6 +5,7 @@ import ErrorState from '../../components/ErrorState';
 import Loader from '../../components/Loader';
 import Sidebar from '../../components/Sidebar';
 import { useAuth } from '../../context/useAuth';
+import { joinTripRoom, leaveTripRoom, useTripRealtime } from '../../realtime/socket';
 import './TripWorkspaceLayout.css';
 
 function TripWorkspaceContent({ tripId, userId }) {
@@ -42,6 +43,16 @@ function TripWorkspaceContent({ tripId, userId }) {
     const data = await getTripById(tripId, userId);
     setTrip(data);
   }, [tripId, userId]);
+
+  useEffect(() => {
+    if (!tripId || !userId) return undefined;
+    joinTripRoom(tripId);
+    return () => leaveTripRoom(tripId);
+  }, [tripId, userId]);
+
+  useTripRealtime(tripId, null, () => {
+    refreshTrip().catch(() => {});
+  });
 
   function handleRetry() {
     setLoading(true);

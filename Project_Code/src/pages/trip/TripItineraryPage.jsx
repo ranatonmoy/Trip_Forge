@@ -24,6 +24,7 @@ import {
 import Loader from '../../components/Loader';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import { getTripDays } from '../../utils/dateUtils';
 import { formatCurrency } from '../../utils/formatters';
 import { reorderActivitiesList } from '../../utils/itineraryReorder';
@@ -48,6 +49,10 @@ export default function TripItineraryPage() {
   const [error, setError] = useState('');
   const [reorderError, setReorderError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, ['Itinerary'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const extraDayNumbers = [...new Set(activities.map((a) => a.day))]
     .filter((d) => d > baseDays.length)

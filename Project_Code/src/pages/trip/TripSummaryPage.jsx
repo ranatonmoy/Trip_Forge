@@ -14,6 +14,7 @@ import MapView from '../../components/MapView';
 import { DestinationCover, MemberAvatarStack } from '../../components/TropicalVisuals';
 import WeatherCard from '../../components/WeatherCard';
 import { formatDateRange, getTripDays } from '../../utils/dateUtils';
+import { useTripRealtime } from '../../realtime/socket';
 import { calculateExpenseSummary } from '../../utils/expenseCalculator';
 import { formatCurrency, formatExactCurrency, pluralize } from '../../utils/formatters';
 import './TripModules.css';
@@ -25,6 +26,10 @@ export default function TripSummaryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, null, () => {
+    setReloadKey((k) => k + 1);
+  });
 
   useEffect(() => {
     let active = true;

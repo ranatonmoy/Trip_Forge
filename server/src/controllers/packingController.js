@@ -2,6 +2,7 @@ import db from '../config/db.js';
 import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { notify } from '../utils/notify.js';
+import { emitToTrip } from '../realtime/io.js';
 import { ok } from '../utils/response.js';
 
 async function shapePackingItem(row) {
@@ -63,6 +64,7 @@ export async function toggle(req, res) {
 
   await db('packing_items').where({ id: row.id }).update({ packed: !row.packed });
   row.packed = !row.packed;
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Packing' });
   return ok(res, await shapePackingItem(row));
 }
 
@@ -94,6 +96,8 @@ export async function assign(req, res) {
       message: `${req.user.name} assigned "${row.title}" to ${shaped.assigneeName}`,
       linkSuffix: 'packing',
     });
+  } else {
+    emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Packing' });
   }
 
   return ok(res, shaped);
@@ -104,5 +108,6 @@ export async function remove(req, res) {
     .where({ trip_id: req.params.tripId, id: req.params.itemId })
     .delete();
   if (!deleted) throw new ApiError(404, 'Packing item not found.', 'NOT_FOUND');
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Packing' });
   return ok(res, { deleted: true, id: req.params.itemId });
 }

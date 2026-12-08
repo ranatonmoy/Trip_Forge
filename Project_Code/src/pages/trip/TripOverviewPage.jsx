@@ -13,6 +13,7 @@ import Modal from '../../components/Modal';
 import { DestinationCover, MemberAvatarStack } from '../../components/TropicalVisuals';
 import WeatherCard from '../../components/WeatherCard';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import {
   formatDateRange,
   formatTimestamp,
@@ -32,6 +33,10 @@ export default function TripOverviewPage() {
   const [updatesError, setUpdatesError] = useState('');
   const [activities, setActivities] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, null, () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({

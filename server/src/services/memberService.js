@@ -3,6 +3,12 @@ import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { isUniqueConstraintError, toIsoTimestamp } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
+import {
+  emitToTrip,
+  emitToUser,
+  joinUserSocketsToTrip,
+  removeUserSocketsFromTrip,
+} from '../realtime/io.js';
 
 export async function joinByCode(code, user) {
   const trip = await db('trips')
@@ -153,6 +159,7 @@ export async function approve(tripId, requestId, approver) {
   }
 
   const user = await db('users').where({ id: request.user_id }).first();
+  joinUserSocketsToTrip(request.user_id, tripId);
   await notify({
     tripId,
     actorId: approver.id,
@@ -160,6 +167,7 @@ export async function approve(tripId, requestId, approver) {
     message: `${approver.name} approved ${user.name}'s request to join the trip`,
     linkSuffix: 'members',
   });
+  emitToUser(request.user_id, 'trips:updated', { tripId, status: 'approved' });
   return {
     approved: true,
     member: {
@@ -189,6 +197,7 @@ export async function reject(tripId, requestId, approver) {
     message: `${approver.name} declined a join request from ${user.name}`,
     linkSuffix: 'members',
   });
+  emitToUser(request.user_id, 'trips:updated', { tripId, status: 'rejected' });
   return { rejected: true, requestId };
 }
 
@@ -207,6 +216,9 @@ export async function leave(tripId, userId) {
     throw new ApiError(400, 'The Trip Creator cannot leave without deleting the trip.', 'VALIDATION_ERROR');
   }
   await withTransaction((trx) => cleanupDepartedMember(trx, tripId, userId));
+  removeUserSocketsFromTrip(userId, tripId);
+  emitToTrip(tripId, 'trip:updated', { tripId, module: 'Members' });
+  emitToUser(userId, 'trips:updated', { tripId, status: 'left' });
   return { left: true, tripId };
 }
 
@@ -217,5 +229,8 @@ export async function remove(tripId, memberId) {
     throw new ApiError(400, 'The Trip Creator cannot be removed.', 'VALIDATION_ERROR');
   }
   await withTransaction((trx) => cleanupDepartedMember(trx, tripId, memberId));
+  removeUserSocketsFromTrip(memberId, tripId);
+  emitToTrip(tripId, 'trip:updated', { tripId, module: 'Members' });
+  emitToUser(memberId, 'trips:updated', { tripId, status: 'removed' });
   return { removed: true, memberId };
 }

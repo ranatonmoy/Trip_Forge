@@ -20,6 +20,7 @@ import {
 import Loader from '../../components/Loader';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import { getTripDays } from '../../utils/dateUtils';
 import { formatCurrency } from '../../utils/formatters';
 import './TripModules.css';
@@ -34,6 +35,10 @@ export default function TripIdeasPage() {
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useTripRealtime(trip.id, ['Ideas', 'Itinerary'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [ideaForm, setIdeaForm] = useState({

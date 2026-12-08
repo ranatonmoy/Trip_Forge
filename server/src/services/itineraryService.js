@@ -5,6 +5,7 @@ import { newId } from '../utils/ids.js';
 import { bdToPaise, paiseToBd } from '../utils/money.js';
 import { MAX_MONEY_BDT, MAX_TRIP_DAYS } from '../utils/dates.js';
 import { notify } from '../utils/notify.js';
+import { emitToTrip } from '../realtime/io.js';
 
 async function assertCanManage(tripId, row, user) {
   const member = await db('trip_members')
@@ -233,5 +234,6 @@ export async function reorderByIds(tripId, { day, orderedIds }, user) {
     }
   });
 
+  emitToTrip(tripId, 'trip:updated', { tripId, module: 'Itinerary' });
   return list(tripId);
 }

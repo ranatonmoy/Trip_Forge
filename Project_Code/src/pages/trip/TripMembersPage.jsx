@@ -16,6 +16,7 @@ import { CheckIcon, CopyIcon, RefreshIcon, UsersIcon } from '../../components/Ic
 import Loader from '../../components/Loader';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/useAuth';
+import { useTripRealtime } from '../../realtime/socket';
 import { formatFullDate } from '../../utils/dateUtils';
 import { getInitials } from '../../utils/formatters';
 import './TripModules.css';
@@ -69,6 +70,10 @@ export default function TripMembersPage() {
       active = false;
     };
   }, [trip.id, isCreator, reloadKey]);
+
+  useTripRealtime(trip.id, ['Members'], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   function handleRetry() {
     setLoading(true);

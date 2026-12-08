@@ -3,6 +3,7 @@ import ApiError from '../utils/apiError.js';
 import { newId } from '../utils/ids.js';
 import { bdToPaise, paiseToBd } from '../utils/money.js';
 import { notify } from '../utils/notify.js';
+import { emitToTrip } from '../realtime/io.js';
 import { ok } from '../utils/response.js';
 
 async function assertApprovedTripMembers(tripId, userIds, errorMessage) {
@@ -180,6 +181,7 @@ export async function update(req, res) {
     .where({ expense_id: existing.id })
     .orderBy('user_id', 'asc');
 
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Expenses' });
   return ok(res, {
     id: out.id,
     title: out.title,
@@ -202,5 +204,6 @@ export async function remove(req, res) {
   }
 
   await db('expenses').where({ id: existing.id }).delete();
+  emitToTrip(req.params.tripId, 'trip:updated', { tripId: req.params.tripId, module: 'Expenses' });
   return ok(res, { deleted: true, id: existing.id });
 }

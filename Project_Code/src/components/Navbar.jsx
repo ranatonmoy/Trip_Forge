@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { getNotifications } from "../api/notificationsApi";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
+import { useSocketEvent } from "../realtime/socket";
 import { getInitials } from "../utils/formatters";
 import { filterNotificationsByPrefs } from "../utils/notificationPrefs";
 import { BellIcon, BrandIcon, CloseIcon, MenuIcon, TranslateIcon } from "./Icons";
@@ -52,6 +53,16 @@ export default function Navbar() {
   }, [isAuthenticated, location.pathname]);
 
   const effectiveUnreadCount = isAuthenticated ? unreadCount : 0;
+
+  useSocketEvent("notification:new", () => {
+    if (!isAuthenticated) return;
+    window.dispatchEvent(new CustomEvent("tripforge:notifications-updated"));
+  });
+
+  useSocketEvent("notification:sync", () => {
+    if (!isAuthenticated) return;
+    window.dispatchEvent(new CustomEvent("tripforge:notifications-updated"));
+  });
 
   async function handleLogout() {
     setOpenMenuPath(null);

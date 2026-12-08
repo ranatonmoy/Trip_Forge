@@ -10,6 +10,7 @@ import ErrorState from '../components/ErrorState';
 import { BellIcon, CheckIcon, RefreshIcon } from '../components/Icons';
 import Loader from '../components/Loader';
 import { useLanguage } from '../context/useLanguage';
+import { useSocketEvent } from '../realtime/socket';
 import { formatTimestamp } from '../utils/dateUtils';
 import { filterNotificationsByPrefs } from '../utils/notificationPrefs';
 import './NotificationsPage.css';
@@ -44,6 +45,9 @@ export default function NotificationsPage() {
       active = false;
     };
   }, [reloadKey]);
+
+  useSocketEvent('notification:new', () => setReloadKey((k) => k + 1));
+  useSocketEvent('notification:sync', () => setReloadKey((k) => k + 1));
 
   function handleRefresh() {
     setLoading(true);

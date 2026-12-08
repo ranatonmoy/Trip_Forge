@@ -26,6 +26,7 @@ import TemplatePickerSection from '../components/TemplatePickerSection';
 import { DestinationCover, MemberAvatarStack } from '../components/TropicalVisuals';
 import { useAuth } from '../context/useAuth';
 import { useLanguage } from '../context/useLanguage';
+import { useSocketEvent } from '../realtime/socket';
 import { formatDateRange, formatFullDate } from '../utils/dateUtils';
 import { formatCurrency, pluralize } from '../utils/formatters';
 import { filterNotificationsByPrefs } from '../utils/notificationPrefs';
@@ -90,6 +91,11 @@ export default function DashboardPage() {
       window.removeEventListener('tripforge:notifications-updated', handleNotificationsUpdated);
     };
   }, [userId, reloadKey]);
+
+  useSocketEvent('trips:updated', () => setReloadKey((k) => k + 1));
+  useSocketEvent('trip:updated', () => setReloadKey((k) => k + 1));
+  useSocketEvent('notification:new', () => setReloadKey((k) => k + 1));
+  useSocketEvent('notification:sync', () => setReloadKey((k) => k + 1));
 
   function handleRetry() {
     setLoading(true);
