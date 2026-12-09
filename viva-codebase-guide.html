@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripForge — Viva Exam Codebase &amp; Commit Responsibility Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 14mm 16mm 14mm;
+      @bottom-left {
+        content: "TripForge · Viva Exam Codebase & Commit Responsibility Guide";
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+        border-top: 0.5pt solid #e2e8f0;
+        padding-top: 4pt;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 7.5pt;
+        font-weight: 600;
+        color: #475569;
+        border-top: 0.5pt solid #e2e8f0;
+        padding-top: 4pt;
+      }
+    }
+    @page :first {
+      @bottom-left { content: none; }
+      @bottom-right { content: none; }
+    }
+
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+
+      /* Author Badge Colors */
+      --rana-bg: #dbeafe;
+      --rana-fg: #1e40af;
+      --rana-bd: #93c5fd;
+
+      --joy-bg: #d1fae5;
+      --joy-fg: #065f46;
+      --joy-bd: #6ee7b7;
+
+      --tanvir-bg: #fef3c7;
+      --tanvir-fg: #92400e;
+      --tanvir-bd: #fcd34d;
+
+      /* Layer Badge Colors */
+      --fe-bg: #ede9fe; --fe-fg: #5b21b6;
+      --be-bg: #e0f2fe; --be-fg: #075985;
+      --db-bg: #fce7f3; --db-fg: #9d174d;
+      --sh-bg: #f1f5f9; --sh-fg: #334155;
+      --cf-bg: #ffedd5; --cf-fg: #9a3412;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 9.2pt;
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    }
+
+    a { color: #0f766e; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cover Page */
+    .cover-page {
+      min-height: 255mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8mm 0 4mm 0;
+    }
+    .cover-kicker {
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .cover-title {
+      font-size: 30pt;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin: 0 0 10px 0;
+      color: #0f172a;
+    }
+    .cover-subtitle {
+      font-size: 13pt;
+      font-weight: 500;
+      color: #475569;
+      margin: 0 0 18px 0;
+      max-width: 90%;
+    }
+    .cover-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-label {
+      font-size: 7.5pt;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-soft);
+    }
+    .stat-value {
+      font-size: 15pt;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .stat-sub {
+      font-size: 7.5pt;
+      color: var(--text-muted);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      break-inside: avoid;
+    }
+    .panel-title {
+      font-size: 9pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 8px 0;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 7.5pt;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .badge-r { background: var(--rana-bg); color: var(--rana-fg); border: 1px solid var(--rana-bd); }
+    .badge-j { background: var(--joy-bg); color: var(--joy-fg); border: 1px solid var(--joy-bd); }
+    .badge-t { background: var(--tanvir-bg); color: var(--tanvir-fg); border: 1px solid var(--tanvir-bd); }
+
+    .layer {
+      display: inline-block;
+      font-size: 7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .layer-fe { background: var(--fe-bg); color: var(--fe-fg); }
+    .layer-be { background: var(--be-bg); color: var(--be-fg); }
+    .layer-db { background: var(--db-bg); color: var(--db-fg); }
+    .layer-sh { background: var(--sh-bg); color: var(--sh-fg); }
+    .layer-cf { background: var(--cf-bg); color: var(--cf-fg); }
+
+    /* Section Headings */
+    .section-break { break-before: page; }
+    .section-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 6px;
+      margin: 0 0 14px 0;
+      break-after: avoid;
+    }
+    .section-num {
+      font-size: 8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #0f766e;
+    }
+    .section-title {
+      font-size: 17pt;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 2px 0 0 0;
+      color: #0f172a;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 14px 0 6px 0;
+      break-after: avoid;
+    }
+    h4 {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 10px 0 4px 0;
+      break-after: avoid;
+    }
+    p { margin: 0 0 8px 0; }
+    ul, ol { margin: 0 0 8px 0; padding-left: 18px; }
+    li { margin-bottom: 3px; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 8.2pt;
+    }
+    th, td {
+      border: 1px solid var(--border-soft);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 700;
+      color: #1e293b;
+      font-size: 7.8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr { break-inside: avoid; }
+    tbody tr:nth-child(even) { background: #fafbfc; }
+
+    /* TOC */
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+    }
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      font-size: 8.5pt;
+      font-weight: 600;
+    }
+    .toc-num {
+      color: #0f766e;
+      font-family: 'JetBrains Mono', monospace;
+      margin-right: 6px;
+    }
+
+    /* Flow Cards */
+    .flow-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+    .flow-title {
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .flow-steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 8.4pt;
+    }
+    .flow-steps li { margin-bottom: 3px; }
+
+    /* File Walkthrough Cards */
+    .file-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      background: #ffffff;
+      overflow: hidden;
+      break-inside: avoid;
+    }
+    .file-card-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .file-path {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8.8pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .file-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 7.5pt;
+      color: var(--text-muted);
+    }
+    .file-body {
+      padding: 10px 12px;
+      font-size: 8.4pt;
+    }
+    .analogy-box {
+      background: #f0fdfa;
+      border-left: 3px solid #0d9488;
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+      margin: 6px 0 8px 0;
+      font-size: 8.2pt;
+      color: #134e4a;
+    }
+    .commit-mini-list {
+      list-style: none;
+      padding: 0;
+      margin: 4px 0 8px 0;
+      font-size: 7.9pt;
+    }
+    .commit-mini-list li {
+      padding: 2px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .commit-mini-list li:last-child { border-bottom: none; }
+
+    .fn-block {
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-top: 6px;
+      background: #fafbfc;
+      break-inside: avoid;
+    }
+    .fn-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.2pt;
+      margin-bottom: 3px;
+    }
+    .fn-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .fn-kind {
+      font-size: 7pt;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 7.4pt;
+      line-height: 1.42;
+      overflow-x: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 5px 0 2px 0;
+      border: 1px solid #1e293b;
+    }
+    .kw { color: #93c5fd; font-weight: 600; }
+    .str { color: #86efac; }
+    .fn { color: #fde68a; }
+    .cm { color: #94a3b8; font-style: italic; }
+
+    .related-files {
+      margin-top: 7px;
+      font-size: 7.8pt;
+      color: var(--text-muted);
+    }
+
+    /* Q&A Cards */
+    .qa-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 9px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+    .qa-q {
+      font-weight: 700;
+      font-size: 9pt;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .qa-a {
+      font-size: 8.3pt;
+      color: #334155;
+    }
+
+    /* Cheat Sheet Grid */
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Glossary */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .glossary-item {
+      border: 1px solid var(--border-soft);
+      border-radius: 7px;
+      padding: 8px 10px;
+      background: var(--surface);
+      break-inside: avoid;
+    }
+    .glossary-term {
+      font-weight: 700;
+      font-size: 9pt;
+      color: #0f766e;
+      margin-bottom: 3px;
+    }
+
+    .phase-banner {
+      background: #f1f5f9;
+      border-left: 4px solid #0f766e;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 8.8pt;
+      color: #0f172a;
+      margin: 10px 0 4px 0;
+      break-after: avoid;
+    }
+    .small-note {
+      font-size: 7.7pt;
+      color: var(--text-soft);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== SECTION 1: COVER PAGE & PROJECT SNAPSHOT ==================== -->
+<section class="cover-page" id="sec-1">
+  <div>
+    <div class="cover-kicker">Section 1 · Project Snapshot &amp; Viva Defense Guide</div>
+    <h1 class="cover-title">TripForge</h1>
+    <p class="cover-subtitle">Viva Exam Codebase &amp; Commit Responsibility Guide — Full-Stack Collaborative Trip Planning Platform</p>
+
+    <div class="cover-meta-grid">
+      <div class="stat-box">
+        <div class="stat-label">Commits (master)</div>
+        <div class="stat-value">46</div>
+        <div class="stat-sub">84 across all branches</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Files Analyzed</div>
+        <div class="stat-value">191</div>
+        <div class="stat-sub">24,476 tracked source lines</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">DB Schema</div>
+        <div class="stat-value">19 Tables</div>
+        <div class="stat-sub">4 Knex migrations (SQLite/PG)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Automated Tests</div>
+        <div class="stat-value">30 / 30</div>
+        <div class="stat-sub">18 server + 12 frontend passing</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Project Overview &amp; Repository Links</div>
+      <p><strong>TripForge</strong> is a full-stack collaborative trip-planning web application built for groups of friends and university students. Teams coordinate inside a shared tropical-themed workspace (light &amp; dark lagoon themes, English &amp; Bangla UI) featuring role-based access control (<strong>Trip Creator</strong> vs <strong>Trip Member</strong>), invite-code join approval, real-time Socket.IO synchronization, drag-and-drop itineraries, polls, ideas voting, packing checklists, threaded discussions, 5-day weather forecasts, an interactive Bangladesh district map, and BDT (৳) group expense settlement.</p>
+      <p class="small-note"><strong>Repository:</strong> <span class="mono">https://github.com/shadow-MJ/Trip_Forge</span> &nbsp;|&nbsp; <strong>Timeline:</strong> 2026-10-02 to 2026-12-08 &nbsp;|&nbsp; <strong>Deploy Targets:</strong> Vercel (SPA) + Render (Node/Express + PostgreSQL)</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Tech Stack Summary</div>
+      <table>
+        <thead>
+          <tr><th>Layer</th><th>Technologies &amp; Libraries</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="layer layer-fe">Frontend</span></td><td>React 19, Vite 8, React Router 7, Axios, Socket.IO Client 4, CSS Design Tokens (Light/Dark + Print), Oxlint</td></tr>
+          <tr><td><span class="layer layer-be">Backend</span></td><td>Node.js (ESM), Express 5, Socket.IO 4, Zod 4 validation, JWT (<span class="mono">jsonwebtoken</span>), <span class="mono">bcrypt</span>, Helmet, Express Rate Limit</td></tr>
+          <tr><td><span class="layer layer-db">Database</span></td><td>Knex.js 3 query builder &amp; migrations; <span class="mono">better-sqlite3</span> (local/CI) and PostgreSQL <span class="mono">pg</span> (production)</td></tr>
+          <tr><td><span class="layer layer-cf">Testing &amp; CI</span></td><td>Vitest + Supertest (18 backend tests), Vitest + React Testing Library + JSDOM (12 frontend tests), GitHub Actions CI</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Team Roster &amp; Color-Coded Badges</div>
+      <table>
+        <thead>
+          <tr><th>Badge</th><th>Git Author</th><th>Commits (<span class="mono">master</span> / <span class="mono">--all</span>)</th><th><span class="mono">git blame</span> Lines</th><th>Primary Focus</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-r">[R] ranatonmoy</span></td>
+            <td>Mahmud Rana Tonmoy</td>
+            <td><strong>25</strong> / 48</td>
+            <td>15,532 (<strong>63.5%</strong>)</td>
+            <td>Core Backend Architecture, Auth/RBAC, Realtime Socket.IO, QA Hardening, CI/CD &amp; Testing</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-j">[J] Joy</span></td>
+            <td>Joy</td>
+            <td><strong>17</strong> / 32</td>
+            <td>7,531 (<strong>30.8%</strong>)</td>
+            <td>Frontend API Wiring, Bangladesh District Map, EN/BN i18n, Drag-and-Drop UI, Sharing &amp; Print/PDF</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-t">[T] Tanvirul</span></td>
+            <td>Tanvirul</td>
+            <td><strong>4</strong> / 4</td>
+            <td>1,413 (<strong>5.8%</strong>)</td>
+            <td>Modular Backend Routes/Controllers, 5-Day Open-Meteo Weather, Public Sharing &amp; Trip Templates</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Table of Contents</div>
+    <ul class="toc-list">
+      <li class="toc-item"><span><span class="toc-num">01</span> Cover Page &amp; Project Snapshot</span><span class="small-note">Sec 1</span></li>
+      <li class="toc-item"><span><span class="toc-num">02</span> Team &amp; Author Responsibility Matrix</span><span class="small-note">Sec 2</span></li>
+      <li class="toc-item"><span><span class="toc-num">03</span> System Architecture &amp; End-to-End Flows</span><span class="small-note">Sec 3</span></li>
+      <li class="toc-item"><span><span class="toc-num">04</span> Chronological Commit History (46 Commits)</span><span class="small-note">Sec 4</span></li>
+      <li class="toc-item"><span><span class="toc-num">05</span> File-by-File Codebase Walkthrough</span><span class="small-note">Sec 5</span></li>
+      <li class="toc-item"><span><span class="toc-num">06</span> Viva Prep Q&amp;A &amp; 1-Page Cheat Sheet</span><span class="small-note">Sec 6</span></li>
+      <li class="toc-item"><span><span class="toc-num">07</span> Tech Glossary</span><span class="small-note">Sec 7</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ==================== SECTION 2: TEAM & AUTHOR RESPONSIBILITY MATRIX ==================== -->
+<section class="section-break" id="sec-2">
+  <div class="section-header">
+    <div class="section-num">Section 02</div>
+    <h2 class="section-title">Team &amp; Author Responsibility Matrix</h2>
+  </div>
+
+  <p>Ownership below is derived directly from <span class="mono">git shortlog -sn</span> on <span class="mono">master</span> (46 commits), <span class="mono">--all</span> (84 commits including <span class="mono">be-core/foundation</span> and <span class="mono">be-core/itinerary-reorder</span>), and per-file <span class="mono">git blame --line-porcelain</span> across all 191 non-lockfile, non-binary source files (24,476 lines total).</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Author Badge</th>
+        <th>Architectural Layers</th>
+        <th>Owned Modules &amp; Features</th>
+        <th>Commits</th>
+        <th>Blame Share</th>
+        <th>Viva Ownership (Lead Topics)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge badge-r">[R] ranatonmoy</span></td>
+        <td><span class="layer layer-be">Backend</span> <span class="layer layer-db">DB</span> <span class="layer layer-fe">Frontend</span> <span class="layer layer-cf">CI/CD</span></td>
+        <td>Express/Knex server bootstrap, 19-table schema &amp; migrations, JWT auth &amp; RBAC middleware, Socket.IO realtime engine, N+1 query batching, weather reliability fallback, integer-paise expense math, Vitest + RTL + Supertest suites, Render/GitHub Actions CI</td>
+        <td>25 (<span class="mono">master</span>)<br/>48 (<span class="mono">--all</span>)</td>
+        <td>15,532 lines<br/>(<strong>63.5%</strong>)</td>
+        <td>System architecture, DB schema &amp; migrations, JWT/RBAC security, Socket.IO rooms, N+1 query optimization, testing &amp; CI/CD</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-j">[J] Joy</span></td>
+        <td><span class="layer layer-fe">Frontend</span> <span class="layer layer-cf">Config</span></td>
+        <td>Centralized Axios JWT client &amp; API modules, invite-code approval UI, interactive Bangladesh 64-district map (<span class="mono">bangladeshDistricts.js</span>), EN/BN language switcher, drag-and-drop itinerary UI, Google Maps embeds, WeatherCard, TemplatePicker, SharedTripPage, print/PDF export, Vercel config</td>
+        <td>17 (<span class="mono">master</span>)<br/>32 (<span class="mono">--all</span>)</td>
+        <td>7,531 lines<br/>(<strong>30.8%</strong>)</td>
+        <td>React SPA routing &amp; Axios interceptors, drag-and-drop UX, Bangladesh map data &amp; pin filtering, EN/BN i18n, public share view &amp; print CSS</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-t">[T] Tanvirul</span></td>
+        <td><span class="layer layer-be">Backend</span> <span class="layer layer-db">DB</span></td>
+        <td>Modular Express route/controller extraction (ideas, polls, expenses, packing, discussion, notifications, summary), 5-day Open-Meteo weather integration &amp; cache, public share token migration &amp; controller, starter Bangladesh trip templates &amp; clone endpoint</td>
+        <td>4 (<span class="mono">master</span>)<br/>4 (<span class="mono">--all</span>)</td>
+        <td>1,413 lines<br/>(<strong>5.8%</strong>)</td>
+        <td>REST endpoint design for collaboration modules, Open-Meteo geocoding/forecasting, public share token security, template cloning transactions</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Author Technical Narratives</h3>
+
+  <div class="panel">
+    <div class="panel-title"><span class="badge badge-r">[R] ranatonmoy</span> — Lead Architect, Backend, Realtime &amp; QA</div>
+    <p>Established the React + Vite frontend scaffold (<span class="mono">0cd8131</span>) and the initial Express + Knex + SQLite backend (<span class="mono">00c9462</span>). Designed the 19-table relational schema in <span class="mono">202611190001_create_tripforge.js</span>, extracted <span class="mono">auth</span>, <span class="mono">tripMember</span>, and <span class="mono">tripCreator</span> RBAC middleware, and implemented transactional itinerary reordering (<span class="mono">4c6f0b7</span>). In the final stabilization phase, hardened PostgreSQL/Render deployment (<span class="mono">9e49c9e</span>), resolved QA authorization and validation gaps (<span class="mono">c3b66ba</span>), added MET Norway + stale-cache fallback to weather (<span class="mono">be48710</span>), eliminated N+1 queries in discussions and expenses (<span class="mono">af35e3b</span>), built the Socket.IO realtime layer (<span class="mono">f01a663</span>), and authored all 30 automated tests and GitHub Actions CI (<span class="mono">c7b5dbf</span>, <span class="mono">fdfae65</span>).</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="badge badge-j">[J] Joy</span> — Frontend Experience, Maps, i18n &amp; Full-Stack Wiring</div>
+    <p>Initiated the repository with the project proposal (<span class="mono">fee44eb</span>) and presentation (<span class="mono">0694618</span>), then drove the user-facing product features. Built the trip invite-code approval workflow (<span class="mono">6af0527</span>), the interactive Bangladesh district explorer with 64 districts and visitable spots (<span class="mono">3cbbfd4</span>), and full English/Bangla translation support (<span class="mono">74ec683</span>). Replaced static mocks by wiring the centralized Axios JWT client across all 14 frontend API modules (<span class="mono">8dc74fb</span>, <span class="mono">9fece5d</span>), and delivered drag-and-drop itinerary reordering (<span class="mono">8e3d9e5</span>), keyless Google Maps embeds (<span class="mono">f6b5558</span>), 5-day <span class="mono">WeatherCard</span> UI (<span class="mono">17020ca</span>), public <span class="mono">/shared/:token</span> view (<span class="mono">e9636d3</span>), starter template picker (<span class="mono">6cc818a</span>), print/PDF stylesheet (<span class="mono">206bd6d</span>), and Vercel SPA routing (<span class="mono">ab4f9a1</span>).</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="badge badge-t">[T] Tanvirul</span> — Modular Feature Endpoints, Weather &amp; Templates</div>
+    <p>Completed the backend decomposition by extracting the remaining workspace modules—ideas, polls, expenses, packing, discussion, notifications, and summary—out of the initial monolith into clean routes and controllers (<span class="mono">c832416</span>). Redesigned the weather service and cache around Open-Meteo's geocoding and 5-day daily outlook (<span class="mono">5d47d31</span>). Delivered the database migration and backend endpoints for public read-only trip sharing via cryptographic 32-char hex tokens (<span class="mono">c3f63c8</span>), and authored the curated Bangladesh starter trip templates (Cox's Bazar, Sajek Valley, Sylhet/Jaflong, Sundarbans, Bandarban) with transactional cloning (<span class="mono">5de0f80</span>).</p>
+  </div>
+</section>
+
+<!-- ==================== SECTION 3: SYSTEM ARCHITECTURE & END-TO-END FLOWS ==================== -->
+<section class="section-break" id="sec-3">
+  <div class="section-header">
+    <div class="section-num">Section 03</div>
+    <h2 class="section-title">System Architecture &amp; End-to-End Flows</h2>
+  </div>
+
+  <h3>Architectural Layer Breakdown</h3>
+  <table>
+    <thead>
+      <tr><th>Layer</th><th>Directory / Entry</th><th>Core Responsibilities</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="layer layer-fe">Frontend</span></td>
+        <td><span class="mono">Project_Code/src/</span></td>
+        <td>React 19 SPA with React Router 7, <span class="mono">AuthContext</span> &amp; <span class="mono">LanguageContext</span>, centralized Axios client (<span class="mono">client.js</span>) injecting Bearer JWTs, Socket.IO client (<span class="mono">realtime/socket.js</span>) with <span class="mono">useTripRealtime</span> hooks, 9 workspace sub-pages, and CSS token theming.</td>
+      </tr>
+      <tr>
+        <td><span class="layer layer-be">Backend</span></td>
+        <td><span class="mono">server/src/</span></td>
+        <td>Express 5 REST API (<span class="mono">app.js</span>) + HTTP/Socket.IO server (<span class="mono">server.js</span>, <span class="mono">io.js</span>). Enforces Helmet, CORS, rate limiting, Zod schema validation (<span class="mono">validate.js</span>), JWT auth (<span class="mono">auth.js</span>), and trip RBAC (<span class="mono">tripMember.js</span>, <span class="mono">tripCreator.js</span>).</td>
+      </tr>
+      <tr>
+        <td><span class="layer layer-db">Database</span></td>
+        <td><span class="mono">server/migrations/</span> &amp; <span class="mono">knexfile.js</span></td>
+        <td>Knex.js 3 abstraction supporting <span class="mono">better-sqlite3</span> locally/CI (with <span class="mono">PRAGMA foreign_keys = ON</span>) and PostgreSQL (<span class="mono">pg</span>) in production via <span class="mono">DATABASE_URL</span>. 19 normalized tables with cascading deletes.</td>
+      </tr>
+      <tr>
+        <td><span class="layer layer-sh">Shared / Utils</span></td>
+        <td><span class="mono">*/src/utils/</span></td>
+        <td>Deterministic integer-paise expense splitting &amp; greedy debt settlement (<span class="mono">expenseCalculator.js</span> on both client and server), date range guards (<span class="mono">MAX_TRIP_DAYS = 60</span>), money conversion (<span class="mono">bdToPaise</span>/<span class="mono">paiseToBd</span>), and notification fan-out (<span class="mono">notify.js</span>).</td>
+      </tr>
+      <tr>
+        <td><span class="layer layer-cf">Config / Deploy</span></td>
+        <td>Root, <span class="mono">.github/</span>, <span class="mono">render.yaml</span>, <span class="mono">vercel.json</span></td>
+        <td>GitHub Actions CI running migrations, Vitest (server &amp; client), Oxlint, and Vite build on every push/PR. Render Blueprint provisions Postgres + Node web service; Vercel serves the SPA with rewrite rules.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>System Architecture Diagram</h3>
+  <div class="panel" style="padding: 10px; text-align: center;">
+    <svg viewBox="0 0 760 250" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: Inter, sans-serif;">
+      <!-- Background boxes -->
+      <rect x="10" y="15" width="195" height="220" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+      <text x="107" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">FRONTEND (React 19 + Vite)</text>
+      <rect x="24" y="48" width="167" height="36" rx="6" fill="#ffffff" stroke="#ddd6fe"/>
+      <text x="107" y="64" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Pages &amp; Trip Workspace</text>
+      <text x="107" y="77" text-anchor="middle" font-size="8" fill="#64748b">Router, Contexts, Drag-Drop</text>
+      <rect x="24" y="94" width="167" height="36" rx="6" fill="#ffffff" stroke="#ddd6fe"/>
+      <text x="107" y="110" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Axios API Client (14 modules)</text>
+      <text x="107" y="123" text-anchor="middle" font-size="8" fill="#64748b">Bearer JWT + 401 Interceptor</text>
+      <rect x="24" y="140" width="167" height="36" rx="6" fill="#ffffff" stroke="#ddd6fe"/>
+      <text x="107" y="156" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Socket.IO Client</text>
+      <text x="107" y="169" text-anchor="middle" font-size="8" fill="#64748b">useTripRealtime / useSocketEvent</text>
+      <rect x="24" y="186" width="167" height="36" rx="6" fill="#ffffff" stroke="#ddd6fe"/>
+      <text x="107" y="202" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Local Utils &amp; Maps</text>
+      <text x="107" y="215" text-anchor="middle" font-size="8" fill="#64748b">Expense Split, BD Map, EN/BN</text>
+
+      <!-- Backend Box -->
+      <rect x="250" y="15" width="235" height="220" rx="10" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.5"/>
+      <text x="367" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#075985">BACKEND (Express 5 + Socket.IO)</text>
+      <rect x="265" y="48" width="205" height="36" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+      <text x="367" y="64" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Security &amp; Validation Pipeline</text>
+      <text x="367" y="77" text-anchor="middle" font-size="8" fill="#64748b">Helmet · CORS · RateLimit · Zod · JWT</text>
+      <rect x="265" y="94" width="205" height="36" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+      <text x="367" y="110" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">14 Route Modules &amp; Controllers</text>
+      <text x="367" y="123" text-anchor="middle" font-size="8" fill="#64748b">tripMember &amp; tripCreator RBAC</text>
+      <rect x="265" y="140" width="205" height="36" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+      <text x="367" y="156" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Services &amp; Realtime Hub (io.js)</text>
+      <text x="367" y="169" text-anchor="middle" font-size="8" fill="#64748b">user:&lt;id&gt; &amp; trip:&lt;id&gt; rooms</text>
+      <rect x="265" y="186" width="205" height="36" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+      <text x="367" y="202" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Knex.js Query Builder</text>
+      <text x="367" y="215" text-anchor="middle" font-size="8" fill="#64748b">Transactions, Batched Queries</text>
+
+      <!-- Database Box -->
+      <rect x="530" y="15" width="215" height="102" rx="10" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.5"/>
+      <text x="637" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#9d174d">DATABASE (19 Tables)</text>
+      <rect x="545" y="48" width="185" height="28" rx="6" fill="#ffffff" stroke="#fbcfe8"/>
+      <text x="637" y="66" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">SQLite (better-sqlite3) — Dev/CI</text>
+      <rect x="545" y="82" width="185" height="28" rx="6" fill="#ffffff" stroke="#fbcfe8"/>
+      <text x="637" y="100" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">PostgreSQL (pg) — Render Prod</text>
+
+      <!-- External Services Box -->
+      <rect x="530" y="133" width="215" height="102" rx="10" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+      <text x="637" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">EXTERNAL SERVICES</text>
+      <rect x="545" y="165" width="185" height="28" rx="6" fill="#ffffff" stroke="#fed7aa"/>
+      <text x="637" y="183" text-anchor="middle" font-size="8.8" font-weight="600" fill="#0f172a">Open-Meteo API + MET Norway</text>
+      <rect x="545" y="199" width="185" height="28" rx="6" fill="#ffffff" stroke="#fed7aa"/>
+      <text x="637" y="217" text-anchor="middle" font-size="8.8" font-weight="600" fill="#0f172a">Google Maps Embed (Frontend)</text>
+
+      <!-- Arrows -->
+      <line x1="205" y1="112" x2="250" y2="112" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+      <text x="227" y="105" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">REST</text>
+      <line x1="205" y1="158" x2="250" y2="158" stroke="#0f766e" stroke-width="2" stroke-dasharray="3,2"/>
+      <text x="227" y="151" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">WS</text>
+      <line x1="485" y1="75" x2="530" y2="75" stroke="#9d174d" stroke-width="2"/>
+      <text x="507" y="68" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9d174d">SQL</text>
+      <line x1="485" y1="180" x2="530" y2="180" stroke="#9a3412" stroke-width="2"/>
+      <text x="507" y="173" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9a3412">HTTPS</text>
+
+      <defs>
+        <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>Key End-to-End User &amp; Data Flows</h3>
+
+  <div class="flow-card">
+    <div class="flow-title"><span>Flow 1: Authentication &amp; Realtime Session Hydration</span><span class="small-note">Auth + Socket.IO</span></div>
+    <ol class="flow-steps">
+      <li>User submits credentials in <span class="mono">LoginPage.jsx</span> → calls <span class="mono">useAuth().login()</span> in <span class="mono">AuthContext.jsx</span>.</li>
+      <li><span class="mono">authApi.js</span> sends <span class="mono">POST /api/auth/login</span> via <span class="mono">client.js</span>; backend <span class="mono">authRoutes.js</span> validates payload with Zod (<span class="mono">loginSchema</span>) and calls <span class="mono">authService.login()</span>.</li>
+      <li><span class="mono">authService.js</span> verifies <span class="mono">bcrypt</span> hash, issues a signed JWT (<span class="mono">jwt.js</span>), and returns <span class="mono">{ user, token }</span>.</li>
+      <li>Frontend stores <span class="mono">tripforge_token</span> in <span class="mono">localStorage</span> and calls <span class="mono">connectSocket()</span> (<span class="mono">socket.js</span>).</li>
+      <li>Backend <span class="mono">io.js</span> verifies the JWT in handshake middleware, joins the socket to <span class="mono">user:&lt;id&gt;</span> and every approved <span class="mono">trip:&lt;id&gt;</span> room.</li>
+    </ol>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-title"><span>Flow 2: Invite Code Join Request &amp; Creator Approval</span><span class="small-note">RBAC + Notifications</span></div>
+    <ol class="flow-steps">
+      <li>On <span class="mono">DashboardPage.jsx</span>, a user enters an invite code (e.g. <span class="mono">COX-7F3A</span>) → <span class="mono">tripsApi.joinTripByCode()</span> → <span class="mono">POST /api/trips/join</span>.</li>
+      <li><span class="mono">memberService.joinByCode()</span> looks up the trip case-insensitively, checks for existing membership/pending request inside <span class="mono">withTransaction()</span>, and inserts a <span class="mono">pending</span> row in <span class="mono">join_requests</span>.</li>
+      <li><span class="mono">notify.js</span> persists notifications for approved members, logs <span class="mono">trip_updates</span>, and emits <span class="mono">notification:new</span> + <span class="mono">trip:updated</span> via <span class="mono">io.js</span>.</li>
+      <li>Trip Creator opens <span class="mono">TripMembersPage.jsx</span> and clicks Approve → <span class="mono">POST /api/trips/:tripId/requests/:requestId/approve</span> (guarded by <span class="mono">auth</span>, <span class="mono">tripMember</span>, <span class="mono">tripCreator</span>).</li>
+      <li><span class="mono">memberService.approve()</span> atomically updates <span class="mono">join_requests</span>, upserts <span class="mono">trip_members</span>, calls <span class="mono">joinUserSocketsToTrip()</span>, and emits <span class="mono">trips:updated</span> so the new member's dashboard refreshes live.</li>
+    </ol>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-title"><span>Flow 3: Drag-and-Drop Itinerary Reordering</span><span class="small-note">Optimistic UI + Transaction</span></div>
+    <ol class="flow-steps">
+      <li>User drags an activity card onto a target day/position in <span class="mono">TripItineraryPage.jsx</span>.</li>
+      <li>Pure helper <span class="mono">reorderActivitiesList()</span> (<span class="mono">itineraryReorder.js</span>) computes the optimistic activity list and <span class="mono">orderedIds</span> for the target day.</li>
+      <li><span class="mono">itineraryApi.reorderItineraryActivities()</span> sends <span class="mono">PATCH /api/trips/:tripId/itinerary/reorder</span> with <span class="mono">{ day, orderedIds }</span>.</li>
+      <li><span class="mono">itineraryService.reorderByIds()</span> verifies all IDs belong to the trip, enforces ownership if moving across days, and updates <span class="mono">day_number</span> &amp; <span class="mono">sort_order</span> inside <span class="mono">db.transaction()</span>.</li>
+      <li>Backend emits <span class="mono">trip:updated</span> (<span class="mono">module: 'Itinerary'</span>), triggering <span class="mono">useTripRealtime</span> on all connected teammates' screens.</li>
+    </ol>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-title"><span>Flow 4: Group Expense Creation &amp; BDT Settlement</span><span class="small-note">Integer Paise Math</span></div>
+    <ol class="flow-steps">
+      <li>User logs an expense in <span class="mono">TripExpensesPage.jsx</span> → <span class="mono">expensesApi.addExpense()</span> → <span class="mono">POST /api/trips/:tripId/expenses</span>.</li>
+      <li><span class="mono">expenseController.create()</span> validates payer &amp; participants are approved members, converts BDT to integer paise (<span class="mono">bdToPaise</span>), and inserts <span class="mono">expenses</span> + <span class="mono">expense_participants</span> in a transaction.</li>
+      <li>On <span class="mono">GET /expenses</span>, <span class="mono">expenseController.list()</span> batches <span class="mono">users</span> and <span class="mono">expense_participants</span> lookups with <span class="mono">whereIn</span> (no N+1 queries).</li>
+      <li>Both frontend (<span class="mono">TripExpensesPage.jsx</span>) and backend (<span class="mono">summaryController.js</span>) run <span class="mono">calculateExpenseSummary()</span> to split remainders 1 paisa at a time and produce minimal greedy settlements.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ==================== SECTION 4: CHRONOLOGICAL COMMIT HISTORY ==================== -->
+<section class="section-break" id="sec-4">
+  <div class="section-header">
+    <div class="section-num">Section 04</div>
+    <h2 class="section-title">Chronological Commit History &amp; Development Timeline</h2>
+  </div>
+
+  <p>Below are all <strong>46 commits</strong> on <span class="mono">master</span> in chronological order, grouped into 4 development phases. (Two feature branches, <span class="mono">be-core/foundation</span> and <span class="mono">be-core/itinerary-reorder</span>, account for the remaining 38 historical commits in <span class="mono">--all</span> before integration.)</p>
+
+  <div class="phase-banner">Phase 1 — Project Inception &amp; Frontend Prototype (Oct 2 – Oct 19, 2026)</div>
+  <table>
+    <thead>
+      <tr><th style="width:74px;">Date</th><th style="width:58px;">Hash</th><th style="width:115px;">Author</th><th>Commit Subject</th><th>Plain-English Impact &amp; Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2026-10-02</td><td class="mono">fee44eb</td><td><span class="badge badge-j">[J] Joy</span></td><td>Add files via upload</td><td>Added initial <span class="mono">TripForge_Project_Proposal.pdf</span> defining project scope and goals.</td></tr>
+      <tr><td>2026-10-04</td><td class="mono">0cd8131</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Create react project</td><td>Scaffolded Vite + React 19 app in <span class="mono">Project_Code/</span> with Oxlint config.</td></tr>
+      <tr><td>2026-10-06</td><td class="mono">0694618</td><td><span class="badge badge-j">[J] Joy</span></td><td>Add files via upload</td><td>Uploaded <span class="mono">TripForge Presentation_1.pdf</span> for milestone review.</td></tr>
+      <tr><td>2026-10-08</td><td class="mono">1320885</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Implement TripForge frontend application and documentation</td><td>Built the complete initial frontend SPA (86 files, 13,706 lines): design tokens, tropical visuals, auth pages, dashboard, and all 9 trip workspace modules.</td></tr>
+      <tr><td>2026-10-10</td><td class="mono">5f56ff5</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>project status documentation</td><td>Added <span class="mono">TripForge_Project_Status.pdf</span> tracking mid-term progress.</td></tr>
+      <tr><td>2026-10-11</td><td class="mono">b4f1f9b</td><td><span class="badge badge-j">[J] Joy</span></td><td>Updated TripForge frontend application and documentation</td><td>Refined frontend UI components and updated documentation.</td></tr>
+      <tr><td>2026-10-12</td><td class="mono">5d69cee</td><td><span class="badge badge-j">[J] Joy</span></td><td>Updated TripForge frontend application</td><td>Iterated on frontend pages and workspace styling.</td></tr>
+      <tr><td>2026-10-14</td><td class="mono">6af0527</td><td><span class="badge badge-j">[J] Joy</span></td><td>Add trip invite code approval workflow and update trip creator roles</td><td>Added invite-code join request UI and Trip Creator approval/rejection controls.</td></tr>
+      <tr><td>2026-10-15</td><td class="mono">3cbbfd4</td><td><span class="badge badge-j">[J] Joy</span></td><td>Add interactive Bangladesh district map with visitable spots explorer</td><td>Created <span class="mono">BangladeshMapPage</span>, <span class="mono">BangladeshInteractiveMap</span>, and <span class="mono">bangladeshDistricts.js</span> (64 districts).</td></tr>
+      <tr><td>2026-10-16</td><td class="mono">efb337b</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Merge branch 'master' of https://github.com/shadow-MJ/Trip_Forge</td><td>Synchronized local and remote <span class="mono">master</span> branches.</td></tr>
+      <tr><td>2026-10-18</td><td class="mono">00c9462</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>server</td><td>Introduced the Node/Express/Knex backend server in <span class="mono">server/</span>.</td></tr>
+      <tr><td>2026-10-19</td><td class="mono">74ec683</td><td><span class="badge badge-j">[J] Joy</span></td><td>Add language switcher in navbar with English and Bangla translation support</td><td>Added <span class="mono">LanguageContext.jsx</span>, <span class="mono">translations.js</span>, and navbar toggle for EN/BN.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="phase-banner">Phase 2 — Backend Modularization &amp; Cleanup (Oct 20 – Oct 27, 2026)</div>
+  <table>
+    <thead>
+      <tr><th style="width:74px;">Date</th><th style="width:58px;">Hash</th><th style="width:115px;">Author</th><th>Commit Subject</th><th>Plain-English Impact &amp; Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2026-10-20</td><td class="mono">1e62a8a</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Merge branch 'master' of https://github.com/shadow-MJ/Trip_Forge</td><td>Merged remote updates after backend introduction.</td></tr>
+      <tr><td>2026-10-21</td><td class="mono">05d8328</td><td><span class="badge badge-j">[J] Joy</span></td><td>Remove committed server node_modules and add server .gitignore</td><td>Cleaned accidentally committed <span class="mono">node_modules</span> from Git history and added <span class="mono">server/.gitignore</span>.</td></tr>
+      <tr><td>2026-10-23</td><td class="mono">a04d420</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>chore(server): untrack sqlite db, clean mysql leftovers, and update env config</td><td>Removed tracked SQLite file and standardized <span class="mono">.env.example</span> &amp; <span class="mono">knexfile.js</span>.</td></tr>
+      <tr><td>2026-10-24</td><td class="mono">0550d03</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>refactor(server): extract auth and trip-membership middleware scaffold</td><td>Extracted <span class="mono">auth.js</span>, <span class="mono">tripMember.js</span>, <span class="mono">tripCreator.js</span>, and <span class="mono">validate.js</span> middleware.</td></tr>
+      <tr><td>2026-10-26</td><td class="mono">fd51866</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>refactor(server): split auth, trips, members, and itinerary into routes and controllers</td><td>Decomposed core endpoints into dedicated route, controller, and service modules.</td></tr>
+      <tr><td>2026-10-27</td><td class="mono">c832416</td><td><span class="badge badge-t">[T] Tanvirul</span></td><td>refactor(server): extract remaining moduleRoutes endpoints and retire monolith</td><td>Extracted ideas, polls, expenses, packing, discussion, notifications, and summary routes/controllers; retired old monolith.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="phase-banner">Phase 3 — Full-Stack Integration &amp; Feature Delivery (Oct 28 – Nov 30, 2026)</div>
+  <table>
+    <thead>
+      <tr><th style="width:74px;">Date</th><th style="width:58px;">Hash</th><th style="width:115px;">Author</th><th>Commit Subject</th><th>Plain-English Impact &amp; Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2026-10-28</td><td class="mono">8dc74fb</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(frontend): add centralized JWT api client and wire auth, trips, members, and itinerary</td><td>Created Axios <span class="mono">client.js</span> with JWT Bearer interceptor and connected core frontend pages to live APIs.</td></tr>
+      <tr><td>2026-10-29</td><td class="mono">9fece5d</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(frontend): wire remaining workspace api modules and remove offline mocks</td><td>Wired ideas, polls, expenses, packing, discussion, notifications, and summary to backend; removed mock storage.</td></tr>
+      <tr><td>2026-10-31</td><td class="mono">5d47d31</td><td><span class="badge badge-t">[T] Tanvirul</span></td><td>feat(weather): redesign weather endpoint and cache with 5-day Open-Meteo outlook</td><td>Built Open-Meteo geocoding + 5-day forecast service with 45-minute DB cache (<span class="mono">weather_cache</span>).</td></tr>
+      <tr><td>2026-11-02</td><td class="mono">f6b5558</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(maps): replace MapView with keyless Google Maps embeds on overview and itinerary modal</td><td>Added <span class="mono">EmbeddedGoogleMap.jsx</span> for destination and activity location previews without API keys.</td></tr>
+      <tr><td>2026-11-05</td><td class="mono">17020ca</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(weather): update WeatherCard to render current conditions and 5-day outlook</td><td>Updated <span class="mono">WeatherCard.jsx</span> to display live temperature, wind, humidity, and 5-day cards.</td></tr>
+      <tr><td>2026-11-08</td><td class="mono">4c6f0b7</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>feat(itinerary): add sort_order migration and transactional reorder endpoint</td><td>Added migration <span class="mono">0002</span> and <span class="mono">PATCH /itinerary/reorder</span> using Knex transactions.</td></tr>
+      <tr><td>2026-11-11</td><td class="mono">8e3d9e5</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(itinerary): add drag-and-drop activity reordering synced with backend</td><td>Implemented HTML5 drag-and-drop in <span class="mono">TripItineraryPage.jsx</span> backed by the reorder API.</td></tr>
+      <tr><td>2026-11-14</td><td class="mono">c3f63c8</td><td><span class="badge badge-t">[T] Tanvirul</span></td><td>feat(sharing): add share_token migration, toggle endpoint, and public shared trip route</td><td>Added migration <span class="mono">0003</span> (<span class="mono">share_token</span>, <span class="mono">is_public</span>) and <span class="mono">shareController.js</span>.</td></tr>
+      <tr><td>2026-11-17</td><td class="mono">5de0f80</td><td><span class="badge badge-t">[T] Tanvirul</span></td><td>feat(templates): add starter Bangladesh trip templates and clone endpoint</td><td>Created <span class="mono">tripTemplates.js</span> and <span class="mono">templateController.js</span> for one-click trip cloning.</td></tr>
+      <tr><td>2026-11-20</td><td class="mono">e9636d3</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(sharing): add share link controls and public read-only /shared/:token view</td><td>Built <span class="mono">SharedTripPage.jsx</span> and share toggle modal in <span class="mono">TripOverviewPage.jsx</span>.</td></tr>
+      <tr><td>2026-11-22</td><td class="mono">6cc818a</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(templates): add starter trip template picker and one-click clone flow</td><td>Added <span class="mono">TemplatePickerSection.jsx</span> to Dashboard and CreateTrip pages.</td></tr>
+      <tr><td>2026-11-25</td><td class="mono">206bd6d</td><td><span class="badge badge-j">[J] Joy</span></td><td>feat(export): add print stylesheet and PDF itinerary export button</td><td>Added <span class="mono">print.css</span> and Print/PDF export button on <span class="mono">TripSummaryPage.jsx</span>.</td></tr>
+      <tr><td>2026-11-27</td><td class="mono">8cecbee</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>chore(deploy): add Render sqlite auto-migrate/seed bootstrap, CORS config, and verify vitest</td><td>Added <span class="mono">bootstrap.js</span> auto-migration on boot and multi-origin CORS support.</td></tr>
+      <tr><td>2026-11-29</td><td class="mono">ab4f9a1</td><td><span class="badge badge-j">[J] Joy</span></td><td>chore(deploy): add Vercel SPA rewrite config and frontend env example</td><td>Added <span class="mono">Project_Code/vercel.json</span> and <span class="mono">Project_Code/.env.example</span>.</td></tr>
+      <tr><td>2026-11-30</td><td class="mono">9e49c9e</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Add Render Blueprint and PostgreSQL support for dedicated DB and server</td><td>Added <span class="mono">render.yaml</span> and PostgreSQL <span class="mono">pg</span> SSL config in <span class="mono">knexfile.js</span>.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="phase-banner">Phase 4 — QA Hardening, Reliability, Realtime &amp; CI/CD (Dec 3 – Dec 8, 2026)</div>
+  <table>
+    <thead>
+      <tr><th style="width:74px;">Date</th><th style="width:58px;">Hash</th><th style="width:115px;">Author</th><th>Commit Subject</th><th>Plain-English Impact &amp; Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2026-12-03</td><td class="mono">5fb1e30</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Refine animations and micro-interactions</td><td>Polished CSS transitions, hover states, and modal/card micro-interactions.</td></tr>
+      <tr><td>2026-12-04</td><td class="mono">c3b66ba</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>fix: resolve full-stack QA crashes, authz gaps, validation, and UI bugs</td><td>Fixed authorization checks, added migration <span class="mono">0004</span> (<span class="mono">review_status</span>), added <span class="mono">AppErrorBoundary</span>, and expanded <span class="mono">integration.test.js</span>.</td></tr>
+      <tr><td>2026-12-04</td><td class="mono">52f7dd7</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Remove demo account autofill UI from login page</td><td>Removed hardcoded demo login autofill buttons for production cleanliness.</td></tr>
+      <tr><td>2026-12-06</td><td class="mono">68f9bd1</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>docs: update README.md to reflect full-stack TripForge project</td><td>Updated root <span class="mono">README.md</span> with full-stack architecture and setup instructions.</td></tr>
+      <tr><td>2026-12-07</td><td class="mono">be48710</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Fix weather forecast reliability with retries, MET Norway fallback, and stale cache</td><td>Added <span class="mono">fetchJsonWithRetry</span>, MET Norway Locationforecast fallback, stale-cache fallback, and 4 unit tests (<span class="mono">weatherService.test.js</span>).</td></tr>
+      <tr><td>2026-12-07</td><td class="mono">273dc4d</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>docs: add complete Git contribution audit report</td><td>Generated <span class="mono">docs/contribution-report/</span> and <span class="mono">TripForge_Complete_Documentation.pdf</span>.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">c7b5dbf</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Add frontend tests with Vitest/RTL and GitHub Actions CI</td><td>Extracted <span class="mono">itineraryReorder.js</span>, added 12 Vitest/RTL frontend tests, and configured <span class="mono">.github/workflows/ci.yml</span>.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">af35e3b</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Batch discussion and expense list queries to eliminate N+1 queries</td><td>Replaced per-row DB queries in <span class="mono">discussionController.list</span> and <span class="mono">expenseController.list</span> with <span class="mono">whereIn</span> batching.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">a037a2a</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Remove hardcoded personal credentials from seed data and document SEED_ON_BOOT</td><td>Replaced personal emails/passwords in <span class="mono">001_tripforge.js</span> with safe demo accounts and <span class="mono">SEED_ON_BOOT</span> flag.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">602619f</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>Update Project_Code, server, and root READMEs to match current codebase</td><td>Synchronized all three READMEs with current routes, scripts, and env vars.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">f01a663</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>feat(realtime): add Socket.IO live updates for notifications, chat, and trip modules</td><td>Built <span class="mono">server/src/realtime/io.js</span> and <span class="mono">Project_Code/src/realtime/socket.js</span>; wired live updates across all workspace pages &amp; navbar.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">fdfae65</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>test(realtime): add end-to-end Socket.IO integration tests</td><td>Added <span class="mono">server/tests/realtime.test.js</span> verifying live join-request, approval, discussion, and notification-sync events.</td></tr>
+      <tr><td>2026-12-08</td><td class="mono">d5f13c4</td><td><span class="badge badge-r">[R] ranatonmoy</span></td><td>fix(server): sync package-lock.json with @emnapi optional dependencies for CI</td><td>Synced <span class="mono">server/package-lock.json</span> so <span class="mono">npm ci</span> succeeds cleanly on Ubuntu CI runners.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ==================== SECTION 5: FILE-BY-FILE CODEBASE WALKTHROUGH ==================== -->
+<section class="section-break" id="sec-5">
+  <div class="section-header">
+    <div class="section-num">Section 05</div>
+    <h2 class="section-title">File-by-File Codebase Walkthrough</h2>
+  </div>
+
+  <p>Every key architectural file is documented below with exact <span class="mono">git blame</span> line splits, plain-English summaries, viva analogies, commit history, symbol contracts, and verified snippets. Secondary stylesheets, barrel files, and data dictionaries are cataloged in the module inventory table at the end of this section.</p>
+
+  <h3>5.1 Backend Entry, Config &amp; Database</h3>
+
+  <!-- server/src/server.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/server.js</span>
+      <div class="file-meta">
+        <span>19 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 19 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Application entry point. Runs database migrations/seeds via <span class="mono">bootstrapDatabase()</span>, wraps the Express <span class="mono">app</span> in a Node HTTP server, attaches Socket.IO via <span class="mono">initSocket(server)</span>, and starts listening on <span class="mono">env.port</span>.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> Like the building manager who unlocks the lobby, connects the intercom (Socket.IO), and flips the "Open" sign only after the filing cabinets (database) are ready.</div>
+      <ul class="commit-mini-list">
+        <li><span class="badge badge-r">[R]</span> <span class="mono">8cecbee</span> · 2026-11-27 · Added <span class="mono">bootstrapDatabase()</span> call before <span class="mono">listen()</span>.</li>
+        <li><span class="badge badge-r">[R]</span> <span class="mono">f01a663</span> · 2026-12-08 · Switched to <span class="mono">http.createServer(app)</span> and attached <span class="mono">initSocket(server)</span>.</li>
+      </ul>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">start() (L7–L14)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">() → Promise&lt;void&gt;</span> — Bootstraps DB, initializes HTTP + WebSocket server, binds port.</div>
+<pre><span class="kw">async function</span> <span class="fn">start</span>() {
+  <span class="kw">await</span> <span class="fn">bootstrapDatabase</span>();
+  <span class="kw">const</span> server = http.<span class="fn">createServer</span>(app);
+  <span class="fn">initSocket</span>(server);
+  server.<span class="fn">listen</span>(env.port, () =&gt; {
+    console.<span class="fn">log</span>(<span class="str">`TripForge server listening on http://localhost:${env.port}/api`</span>);
+  });
+}</pre>
+      </div>
+      <div class="related-files"><strong>Related:</strong> <span class="mono">server/src/app.js</span>, <span class="mono">server/src/config/bootstrap.js</span>, <span class="mono">server/src/realtime/io.js</span></div>
+    </div>
+  </div>
+
+  <!-- server/src/app.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/app.js</span>
+      <div class="file-meta">
+        <span>64 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 44 lines</span> · <span class="badge badge-t">[T]: 20 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Configures the Express 5 application pipeline: proxy trust, Helmet security headers, dynamic CORS allow-list, JSON body parsing, <span class="mono">/health</span> probes, all 14 modular API routers under <span class="mono">/api</span>, and terminal 404/error handlers.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> Like an airport security &amp; concourse hub that checks badges/origins at the gate and routes passengers to the right terminal (<span class="mono">/api/auth</span>, <span class="mono">/api/trips</span>, etc.).</div>
+      <ul class="commit-mini-list">
+        <li><span class="badge badge-r">[R]</span> <span class="mono">fd51866</span> · 2026-10-26 · Mounted modular auth, trip, member, and itinerary routers.</li>
+        <li><span class="badge badge-t">[T]</span> <span class="mono">c832416</span> · 2026-10-27 · Mounted ideas, polls, expenses, packing, discussion, notifications, summary, and later share/templates.</li>
+      </ul>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">CORS &amp; Router Mounting (L25–L62)</span><span class="fn-kind">config</span></div>
+        <div>Contract: Express <span class="mono">app</span> instance — Exported for both <span class="mono">server.js</span> and Supertest integration tests.</div>
+<pre>app.<span class="fn">use</span>(<span class="str">'/api/auth'</span>, authRoutes);
+app.<span class="fn">use</span>(<span class="str">'/api'</span>, shareRoutes);
+app.<span class="fn">use</span>(<span class="str">'/api'</span>, templateRoutes);
+app.<span class="fn">use</span>(<span class="str">'/api'</span>, tripRoutes);
+<span class="cm">// ... member, itinerary, idea, poll, expense, packing, discussion, notification, weather, summary</span>
+app.<span class="fn">use</span>(notFound);
+app.<span class="fn">use</span>(errorHandler);</pre>
+      </div>
+      <div class="related-files"><strong>Related:</strong> <span class="mono">server/src/config/env.js</span>, <span class="mono">server/src/middleware/errorHandler.js</span></div>
+    </div>
+  </div>
+
+  <!-- server/knexfile.js & bootstrap.js & env.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/knexfile.js · server/src/config/bootstrap.js · server/src/config/env.js</span>
+      <div class="file-meta">
+        <span>58 + 20 + 28 lines</span>
+        <span class="layer layer-db">Database</span> <span class="layer layer-cf">Config</span>
+        <span class="badge badge-r">[R]: 106 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">env.js</span> validates production <span class="mono">JWT_SECRET</span> and parses <span class="mono">CORS_ORIGIN</span>. <span class="mono">knexfile.js</span> switches seamlessly between SQLite (<span class="mono">better-sqlite3</span> with <span class="mono">PRAGMA foreign_keys = ON</span>) and PostgreSQL (<span class="mono">pg</span> with Render SSL). <span class="mono">bootstrap.js</span> runs <span class="mono">db.migrate.latest()</span> on startup and seeds if empty.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A dual-fuel engine that runs on local SQLite fuel during development and switches to industrial PostgreSQL fuel in production without changing the rest of the car.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">bootstrapDatabase() (bootstrap.js L6–L20)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">() → Promise&lt;void&gt;</span> — Ensures SQLite directory exists, runs pending migrations, seeds if <span class="mono">users</span> is empty and allowed.</div>
+<pre><span class="kw">await</span> db.migrate.<span class="fn">latest</span>();
+<span class="kw">const</span> row = <span class="kw">await</span> <span class="fn">db</span>(<span class="str">'users'</span>).<span class="fn">count</span>({ count: <span class="str">'*'</span> }).<span class="fn">first</span>();
+<span class="kw">if</span> (<span class="fn">Number</span>(row?.count || 0) === 0 &amp;&amp; (!env.isProduction || env.seedOnBoot)) {
+  <span class="kw">await</span> db.seed.<span class="fn">run</span>();
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Migrations -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/migrations/202611190001..202612040004 (4 files)</span>
+      <div class="file-meta">
+        <span>238 lines total</span>
+        <span class="layer layer-db">Database</span>
+        <span class="badge badge-r">[R]: 218 lines</span> · <span class="badge badge-t">[T]: 20 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Defines all 19 relational tables (<span class="mono">0001</span>), adds composite index &amp; backfills contiguous <span class="mono">sort_order</span> on <span class="mono">activities</span> (<span class="mono">0002</span>), adds <span class="mono">share_token</span> and <span class="mono">is_public</span> on <span class="mono">trips</span> (<span class="mono">0003</span> by Tanvirul), and adds <span class="mono">review_status</span> on <span class="mono">suggestions</span> (<span class="mono">0004</span>).</p>
+      <div class="analogy-box"><strong>Analogy:</strong> Architectural blueprints + numbered renovation addenda that ensure every developer and production database has the exact same tables and columns.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">Core Tables (0001_create_tripforge.js L1–L156)</span><span class="fn-kind">schema</span></div>
+        <div>19 tables: <span class="mono">users</span>, <span class="mono">trips</span>, <span class="mono">trip_members</span>, <span class="mono">itinerary_days</span>, <span class="mono">activities</span>, <span class="mono">suggestions</span>, <span class="mono">suggestion_votes</span>, <span class="mono">polls</span>, <span class="mono">poll_options</span>, <span class="mono">poll_votes</span>, <span class="mono">expenses</span>, <span class="mono">expense_participants</span>, <span class="mono">discussion_posts</span>, <span class="mono">discussion_replies</span>, <span class="mono">notifications</span>, <span class="mono">packing_items</span>, <span class="mono">join_requests</span>, <span class="mono">trip_updates</span>, <span class="mono">weather_cache</span>.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>5.2 Backend Middleware &amp; Realtime</h3>
+
+  <!-- Middleware -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/middleware/{auth,tripMember,tripCreator,validate,errorHandler}.js</span>
+      <div class="file-meta">
+        <span>92 lines total</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 92 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Express middleware chain enforcing authentication (<span class="mono">auth</span> verifies Bearer JWT &amp; loads <span class="mono">req.user</span>), workspace membership (<span class="mono">tripMember</span> checks <span class="mono">status = 'approved'</span> and attaches <span class="mono">req.membership</span>), creator-only actions (<span class="mono">tripCreator</span>), Zod body validation (<span class="mono">validate(schema)</span> sets <span class="mono">req.validated</span>), and uniform JSON error responses (<span class="mono">errorHandler</span>).</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A three-stage security checkpoint: ID check (<span class="mono">auth</span>), guest-list check (<span class="mono">tripMember</span>), and host-key check (<span class="mono">tripCreator</span>).</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">tripMember(req, _res, next) (tripMember.js L4–L24)</span><span class="fn-kind">middleware</span></div>
+        <div>Contract: <span class="mono">(req.params.tripId, req.user.id) → req.membership | 403 FORBIDDEN</span></div>
+<pre><span class="kw">const</span> member = <span class="kw">await</span> <span class="fn">db</span>(<span class="str">'trip_members'</span>)
+  .<span class="fn">where</span>({ trip_id: tripId, user_id: req.user.id, status: <span class="str">'approved'</span> })
+  .<span class="fn">first</span>();
+<span class="kw">if</span> (!member) <span class="kw">return</span> <span class="fn">next</span>(<span class="kw">new</span> <span class="fn">ApiError</span>(403, <span class="str">'You do not have access to this trip workspace.'</span>, <span class="str">'FORBIDDEN'</span>));
+req.membership = member;
+<span class="fn">next</span>();</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- server/src/realtime/io.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/realtime/io.js</span>
+      <div class="file-meta">
+        <span>115 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 115 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Socket.IO server hub. Authenticates WebSocket handshakes using the same JWT secret, auto-joins sockets into <span class="mono">user:&lt;id&gt;</span> and all approved <span class="mono">trip:&lt;id&gt;</span> rooms, and exposes <span class="mono">emitToUser</span>, <span class="mono">emitToTrip</span>, <span class="mono">joinUserSocketsToTrip</span>, and <span class="mono">removeUserSocketsFromTrip</span>.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A private radio dispatch center that puts each user on their personal channel and only tunes them into trip channels they are approved to hear.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">initSocket(httpServer) &amp; Room Helpers (L20–L115)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">httpServer → SocketIO.Server</span> — Verifies JWT in <span class="mono">io.use()</span>; rejects unauthenticated sockets.</div>
+<pre>io.<span class="fn">on</span>(<span class="str">'connection'</span>, <span class="kw">async</span> (socket) =&gt; {
+  <span class="kw">const</span> userId = socket.user.id;
+  socket.<span class="fn">join</span>(<span class="str">`user:${userId}`</span>);
+  <span class="kw">const</span> memberships = <span class="kw">await</span> <span class="fn">db</span>(<span class="str">'trip_members'</span>)
+    .<span class="fn">where</span>({ user_id: userId, status: <span class="str">'approved'</span> }).<span class="fn">select</span>(<span class="str">'trip_id'</span>);
+  <span class="kw">for</span> (<span class="kw">const</span> m <span class="kw">of</span> memberships) socket.<span class="fn">join</span>(<span class="str">`trip:${m.trip_id}`</span>);
+});</pre>
+      </div>
+    </div>
+  </div>
+
+  <h3>5.3 Backend Services</h3>
+
+  <!-- authService.js & tripService.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/services/authService.js · server/src/services/tripService.js</span>
+      <div class="file-meta">
+        <span>89 + 184 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 273 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">authService.js</span> handles registration, login, bcrypt password hashing, and profile updates with Zod schemas. <span class="mono">tripService.js</span> validates date ranges (<span class="mono">MAX_TRIP_DAYS = 60</span>), creates trips atomically with <span class="mono">Trip Creator</span> membership and <span class="mono">itinerary_days</span>, and enriches trip summaries with member counts, total spent, and pending requests.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">authService</span> is the passport office; <span class="mono">tripService</span> is the trip registrar that sets up the folder, assigns the creator badge, and pre-numbers the day tabs.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">createTrip(input, user) (tripService.js L97–L133)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">(tripInput, user) → Promise&lt;EnrichedTrip&gt;</span> — Inserts trip, creator membership, and day rows in one transaction.</div>
+<pre><span class="kw">await</span> <span class="fn">withTransaction</span>(<span class="kw">async</span> (trx) =&gt; {
+  <span class="kw">const</span> inviteCode = <span class="kw">await</span> <span class="fn">generateUniqueInviteCode</span>(input.destination, trx);
+  <span class="kw">await</span> <span class="fn">trx</span>(<span class="str">'trips'</span>).<span class="fn">insert</span>({ id, ...fields, budget_paise: <span class="fn">bdToPaise</span>(input.budget), invite_code: inviteCode });
+  <span class="kw">await</span> <span class="fn">trx</span>(<span class="str">'trip_members'</span>).<span class="fn">insert</span>({ trip_id: id, user_id: user.id, role: <span class="str">'Trip Creator'</span>, status: <span class="str">'approved'</span> });
+  <span class="kw">await</span> <span class="fn">trx</span>(<span class="str">'itinerary_days'</span>).<span class="fn">insert</span>(dayRows);
+});</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- memberService.js & itineraryService.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/services/memberService.js · server/src/services/itineraryService.js</span>
+      <div class="file-meta">
+        <span>236 + 239 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 475 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">memberService.js</span> manages invite-code join requests, transactional approval/rejection, socket room join/leave, and cleanup when a member leaves or is removed. <span class="mono">itineraryService.js</span> handles activity CRUD, creator/owner authorization (<span class="mono">assertCanManage</span>), and transactional <span class="mono">reorderByIds</span> across days.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">memberService</span> is the club membership committee; <span class="mono">itineraryService</span> is the schedule coordinator who lets you rearrange time slots without losing cards.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">approve(tripId, requestId, approver) (memberService.js L123–L182)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">(tripId, requestId, approver) → Promise&lt;{ approved, member, request }&gt;</span> — Optimistic conditional update prevents double-approval races.</div>
+<pre><span class="kw">const</span> updated = <span class="kw">await</span> <span class="fn">trx</span>(<span class="str">'join_requests'</span>).<span class="fn">where</span>({ id: requestId, status: <span class="str">'pending'</span> }).<span class="fn">update</span>({ status: <span class="str">'approved'</span> });
+<span class="kw">if</span> (!updated) <span class="kw">throw new</span> <span class="fn">ApiError</span>(409, <span class="str">'Join request was already processed.'</span>, <span class="str">'CONFLICT'</span>);
+<span class="kw">await</span> <span class="fn">trx</span>(<span class="str">'trip_members'</span>).<span class="fn">insert</span>({ trip_id: tripId, user_id: request.user_id, role: <span class="str">'Trip Member'</span>, status: <span class="str">'approved'</span>, joined_at: joinedAt })
+  .<span class="fn">onConflict</span>([<span class="str">'trip_id'</span>, <span class="str">'user_id'</span>]).<span class="fn">merge</span>({ status: <span class="str">'approved'</span>, joined_at: joinedAt });</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- weatherService.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/services/weatherService.js</span>
+      <div class="file-meta">
+        <span>386 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-r">[R]: 270 lines</span> · <span class="badge badge-t">[T]: 116 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Fetches 5-day weather forecasts with a 45-minute DB cache (<span class="mono">weather_cache</span>). Resolves coordinates via built-in Bangladesh destination lookup or Open-Meteo geocoding, tries Open-Meteo with retries/timeouts, falls back to MET Norway (<span class="mono">api.met.no</span>), and falls back to stale cache if all live providers fail.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A weather desk that checks its 45-minute memo board first, calls Weather Station A, dials Backup Station B if A is down, and reads yesterday's pinned bulletin if the phone lines are cut.</div>
+      <ul class="commit-mini-list">
+        <li><span class="badge badge-t">[T]</span> <span class="mono">5d47d31</span> · 2026-10-31 · Redesigned service for 5-day Open-Meteo outlook &amp; DB caching.</li>
+        <li><span class="badge badge-r">[R]</span> <span class="mono">be48710</span> · 2026-12-07 · Added <span class="mono">fetchJsonWithRetry</span>, MET Norway fallback, and stale-cache resilience.</li>
+      </ul>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">fetchJsonWithRetry &amp; Provider Fallback (L68–L90)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">(url, options, { retries, timeoutMs }) → Promise&lt;JSON&gt;</span> — Uses <span class="mono">AbortSignal.timeout()</span>.</div>
+<pre><span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(url, { ...options, signal: AbortSignal.<span class="fn">timeout</span>(timeoutMs) });
+<span class="kw">if</span> (!response.ok) { <span class="kw">const</span> err = <span class="kw">new</span> <span class="fn">Error</span>(<span class="str">`HTTP ${response.status}`</span>); err.status = response.status; <span class="kw">throw</span> err; }
+<span class="kw">return await</span> response.<span class="fn">json</span>();</pre>
+      </div>
+    </div>
+  </div>
+
+  <h3>5.4 Backend Controllers, Utils &amp; Tests</h3>
+
+  <!-- Batched Controllers -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/controllers/{expense,discussion,idea,poll,packing,summary}Controller.js</span>
+      <div class="file-meta">
+        <span>873 lines total</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-t">[T]: 566 lines</span> · <span class="badge badge-r">[R]: 307 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Implements all collaborative workspace endpoints. <span class="mono">expenseController</span> validates member participation, stores integer paise, and batches <span class="mono">users</span>/<span class="mono">expense_participants</span> queries. <span class="mono">discussionController</span> batches replies, authors, and roles. <span class="mono">ideaController</span> toggles votes &amp; promotes ideas; <span class="mono">pollController</span> enforces one vote per user via transaction + unique PK; <span class="mono">summaryController</span> aggregates all trip metrics.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> Specialized department counters in one municipal office—each handling its own ledger while fetching shared citizen names in bulk rather than one by one.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">Batched Query Pattern (expenseController.js L33–L50)</span><span class="fn-kind">function</span></div>
+        <div>Contract: Replaces O(N) per-expense queries with 2 parallel <span class="mono">whereIn</span> queries + <span class="mono">Map</span> lookup.</div>
+<pre><span class="kw">const</span> [payers, participants] = <span class="kw">await</span> Promise.<span class="fn">all</span>([
+  <span class="fn">db</span>(<span class="str">'users'</span>).<span class="fn">whereIn</span>(<span class="str">'id'</span>, payerIds).<span class="fn">select</span>(<span class="str">'id'</span>, <span class="str">'name'</span>),
+  <span class="fn">db</span>(<span class="str">'expense_participants'</span>).<span class="fn">whereIn</span>(<span class="str">'expense_id'</span>, expenseIds).<span class="fn">select</span>(<span class="str">'expense_id'</span>, <span class="str">'user_id'</span>),
+]);</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- shareController & templateController -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/controllers/shareController.js · server/src/controllers/templateController.js</span>
+      <div class="file-meta">
+        <span>106 + 144 lines</span>
+        <span class="layer layer-be">Backend</span>
+        <span class="badge badge-t">[T]: 239 lines</span> · <span class="badge badge-r">[R]: 11 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">shareController.js</span> generates 128-bit cryptographic <span class="mono">share_token</span>s (<span class="mono">crypto.randomBytes(16).toString('hex')</span>) and serves read-only public trip snapshots without requiring login. <span class="mono">templateController.js</span> lists 5 curated Bangladesh templates from <span class="mono">tripTemplates.js</span> and clones activities + packing items into a new trip inside a single transaction.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">shareController</span> prints a read-only visitor pass with an unguessable barcode; <span class="mono">templateController</span> stamps out a pre-filled travel binder ready to customize.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">getPublicSharedTrip(req, res) (shareController.js L51–L106)</span><span class="fn-kind">route</span></div>
+        <div>Contract: <span class="mono">GET /api/shared/:token → { trip, itinerary, summary, weather } | 404</span></div>
+<pre><span class="kw">const</span> trip = <span class="kw">await</span> <span class="fn">db</span>(<span class="str">'trips'</span>).<span class="fn">where</span>({ share_token: token, is_public: <span class="kw">true</span> }).<span class="fn">first</span>();
+<span class="kw">if</span> (!trip) <span class="kw">throw new</span> <span class="fn">ApiError</span>(404, <span class="str">'Shared trip not found or sharing is disabled.'</span>, <span class="str">'NOT_FOUND'</span>);</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- expenseCalculator & notify -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/src/utils/expenseCalculator.js · server/src/utils/notify.js</span>
+      <div class="file-meta">
+        <span>90 + 39 lines</span>
+        <span class="layer layer-sh">Shared</span>
+        <span class="badge badge-r">[R]: 129 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">expenseCalculator.js</span> computes exact BDT splits in integer paise (distributing 1-paisa remainders deterministically so sums always balance) and greedily matches largest debtor with largest creditor. <span class="mono">notify.js</span> fans out DB notifications to all approved members except the actor, writes <span class="mono">trip_updates</span>, and emits <span class="mono">notification:new</span> + <span class="mono">trip:updated</span>.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A meticulous group treasurer who counts in poisha so no taka is lost to rounding, paired with a town crier who alerts everyone except the person who made the announcement.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">calculateExpenseSummary(expenses, members) (L1–L90)</span><span class="fn-kind">function</span></div>
+        <div>Contract: <span class="mono">(expenses[], members[], knownUserNames) → { totalSpent, balances[], settlements[] }</span></div>
+<pre><span class="kw">const</span> base = Math.<span class="fn">floor</span>(amountCents / participants.length);
+<span class="kw">let</span> remainder = amountCents - base * participants.length;
+<span class="kw">for</span> (<span class="kw">const</span> id <span class="kw">of</span> participants) {
+  map.<span class="fn">get</span>(id).shareCents += base + (remainder &gt; 0 ? 1 : 0);
+  <span class="kw">if</span> (remainder &gt; 0) remainder--;
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Tests -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">server/tests/{integration,realtime,weatherService,expenseCalculator,voting}.test.js</span>
+      <div class="file-meta">
+        <span>675 lines total (18 tests)</span>
+        <span class="layer layer-cf">Tests</span>
+        <span class="badge badge-r">[R]: 675 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Full backend Vitest + Supertest suite covering auth timestamps, trip RBAC, N+1 batched endpoints, live Socket.IO join/approval/discussion events, Open-Meteo → MET Norway → stale cache fallbacks, voting, and expense math. All <strong>5 files / 18 tests</strong> pass.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> An automated flight simulator that tests every door lock, weather radar backup, and intercom channel before passengers board.</div>
+    </div>
+  </div>
+
+  <h3>5.5 Frontend Entry, Context, API Client &amp; Realtime</h3>
+
+  <!-- App.jsx & ProtectedRoute.jsx -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/App.jsx · Project_Code/src/routes/ProtectedRoute.jsx</span>
+      <div class="file-meta">
+        <span>168 + 22 lines</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-r">[R]: 113 lines</span> · <span class="badge badge-j">[J]: 77 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Defines the SPA router tree inside <span class="mono">LanguageProvider</span> and <span class="mono">AuthProvider</span>, wrapped by <span class="mono">AppErrorBoundary</span>. Public routes (<span class="mono">/</span>, <span class="mono">/login</span>, <span class="mono">/register</span>, <span class="mono">/map</span>, <span class="mono">/shared/:token</span>) sit alongside <span class="mono">ProtectedRoute</span>-guarded pages and nested <span class="mono">/trips/:tripId/*</span> workspace routes.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> The building directory and velvet rope: public lobby areas are open to all, while <span class="mono">ProtectedRoute</span> checks your wristband before letting you upstairs.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">ProtectedRoute({ children }) (ProtectedRoute.jsx L5–L22)</span><span class="fn-kind">component</span></div>
+        <div>Contract: Shows <span class="mono">Loader</span> while hydrating session; redirects unauthenticated users to <span class="mono">/login</span> preserving <span class="mono">state.from</span>.</div>
+<pre><span class="kw">if</span> (loading) <span class="kw">return</span> &lt;<span class="fn">Loader</span> label=<span class="str">"Checking your session..."</span> /&gt;;
+<span class="kw">if</span> (!isAuthenticated) <span class="kw">return</span> &lt;<span class="fn">Navigate</span> to=<span class="str">"/login"</span> state={{ from: location }} replace /&gt;;
+<span class="kw">return</span> children;</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- AuthContext & LanguageContext -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/context/AuthContext.jsx · Project_Code/src/context/LanguageContext.jsx</span>
+      <div class="file-meta">
+        <span>76 + 98 lines</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-r">[R]: 76 lines</span> · <span class="badge badge-j">[J]: 98 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">AuthContext</span> hydrates the active user on mount, exposes <span class="mono">login</span>, <span class="mono">register</span>, <span class="mono">updateProfile</span>, and <span class="mono">logout</span>, and connects/disconnects the Socket.IO client automatically. <span class="mono">LanguageContext</span> persists <span class="mono">en</span>/<span class="mono">bn</span> in <span class="mono">localStorage</span> and provides the <span class="mono">t(key, fallback)</span> translator.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">AuthContext</span> is your digital ID badge; <span class="mono">LanguageContext</span> is a live simultaneous interpreter switching every label between English and Bangla.</div>
+    </div>
+  </div>
+
+  <!-- client.js & socket.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/api/client.js · Project_Code/src/realtime/socket.js</span>
+      <div class="file-meta">
+        <span>78 + 123 lines</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-r">[R]: 147 lines</span> · <span class="badge badge-j">[J]: 54 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">client.js</span> configures Axios with <span class="mono">VITE_API_BASE_URL</span>, injects <span class="mono">Authorization: Bearer &lt;token&gt;</span>, clears auth &amp; redirects on 401 (ignoring public routes), and unwraps <span class="mono">res.data.data</span>. <span class="mono">socket.js</span> manages the singleton Socket.IO connection and exports <span class="mono">useSocketEvent</span> and <span class="mono">useTripRealtime</span> hooks.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">client.js</span> is the mailroom that stamps every outgoing letter with your JWT; <span class="mono">socket.js</span> is the live walkie-talkie subscribed to your trip's channel.</div>
+      <div class="fn-block">
+        <div class="fn-head"><span class="fn-name">useTripRealtime(tripId, modules, onUpdate) (socket.js L109–L123)</span><span class="fn-kind">function</span></div>
+        <div>Contract: Filters <span class="mono">trip:updated</span> events by <span class="mono">tripId</span> and allowed module names before invoking <span class="mono">onUpdate</span>.</div>
+<pre><span class="fn">useSocketEvent</span>(<span class="str">'trip:updated'</span>, (payload) =&gt; {
+  <span class="kw">if</span> (!tripId || payload?.tripId !== tripId) <span class="kw">return</span>;
+  <span class="kw">if</span> (Array.<span class="fn">isArray</span>(allowed) &amp;&amp; allowed.length &gt; 0 &amp;&amp; payload?.module &amp;&amp; !allowed.<span class="fn">includes</span>(payload.module)) <span class="kw">return</span>;
+  onUpdate?.(payload);
+});</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- itineraryReorder.js -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/utils/itineraryReorder.js</span>
+      <div class="file-meta">
+        <span>42 lines</span>
+        <span class="layer layer-sh">Shared</span>
+        <span class="badge badge-r">[R]: 42 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Pure, unit-tested helper extracted from <span class="mono">TripItineraryPage.jsx</span> that computes the updated activities array and target-day <span class="mono">orderedIds</span> when dragging an activity onto another day or position.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A clean scratchpad calculation that figures out the new card order before committing it to the whiteboard.</div>
+    </div>
+  </div>
+
+  <h3>5.6 Frontend Components &amp; Key Pages</h3>
+
+  <!-- Navbar & WeatherCard -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/components/Navbar.jsx · Project_Code/src/components/WeatherCard.jsx</span>
+      <div class="file-meta">
+        <span>394 + 194 lines</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-r">[R]: 337 lines</span> · <span class="badge badge-j">[J]: 251 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">Navbar.jsx</span> renders navigation, EN/BN language toggle, live unread notification badge (listening to <span class="mono">notification:new</span> / <span class="mono">notification:sync</span>), and slide-out notifications panel. <span class="mono">WeatherCard.jsx</span> fetches and renders current temperature, wind, humidity, and 5-day forecast with manual refresh.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">Navbar</span> is the cockpit dashboard with live alert lights; <span class="mono">WeatherCard</span> is the destination weather widget on the trip bulletin board.</div>
+    </div>
+  </div>
+
+  <!-- BangladeshInteractiveMap & BangladeshMapPage -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/components/BangladeshInteractiveMap.jsx · Project_Code/src/pages/BangladeshMapPage.jsx</span>
+      <div class="file-meta">
+        <span>219 + 335 lines</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-j">[J]: 550 lines</span> · <span class="badge badge-r">[R]: 4 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> Interactive map of all 64 Bangladesh districts (<span class="mono">bangladeshDistricts.js</span>, 1,985 lines by Joy) with zoom/reset controls, division filtering, searchable district list, and visitable tourist spots modal with one-click "Plan Trip Here" navigation.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> An interactive tourist atlas of Bangladesh where clicking any pinned district opens its local highlights and lets you start a trip there.</div>
+    </div>
+  </div>
+
+  <!-- TripWorkspaceLayout & Trip Modules -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/pages/trip/TripWorkspaceLayout.jsx &amp; 9 Workspace Pages</span>
+      <div class="file-meta">
+        <span>3,630 lines (10 JSX files)</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-r">[R]: 3,153 lines</span> · <span class="badge badge-j">[J]: 477 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">TripWorkspaceLayout</span> loads the active trip, joins/leaves its Socket.IO room (<span class="mono">joinTripRoom</span>), and passes <span class="mono">{ trip, refreshTrip }</span> via <span class="mono">&lt;Outlet context /&gt;</span> to 9 sub-pages: <span class="mono">Overview</span>, <span class="mono">Itinerary</span> (drag-and-drop + Google Maps modal), <span class="mono">Ideas</span> (vote &amp; promote), <span class="mono">Polls</span>, <span class="mono">Expenses</span> (BDT split &amp; settlement), <span class="mono">Discussion</span>, <span class="mono">Packing</span>, <span class="mono">Members</span>, and <span class="mono">Summary</span> (print/PDF).</p>
+      <div class="analogy-box"><strong>Analogy:</strong> A shared Notion/Trello workspace for a trip—one shared header/sidebar frame holding 9 specialized collaboration tabs that auto-refresh when teammates make edits.</div>
+    </div>
+  </div>
+
+  <!-- SharedTripPage & DashboardPage -->
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Project_Code/src/pages/DashboardPage.jsx · Project_Code/src/pages/SharedTripPage.jsx</span>
+      <div class="file-meta">
+        <span>486 + 245 lines</span>
+        <span class="layer layer-fe">Frontend</span>
+        <span class="badge badge-r">[R]: 310 lines</span> · <span class="badge badge-j">[J]: 421 lines</span>
+      </div>
+    </div>
+    <div class="file-body">
+      <p><strong>Summary:</strong> <span class="mono">DashboardPage</span> lists approved trips, pending join requests (with cancel), starter templates, and invite-code join modal, updating live on <span class="mono">trips:updated</span>. <span class="mono">SharedTripPage</span> renders the public read-only view for <span class="mono">/shared/:token</span> with itinerary, weather, and map.</p>
+      <div class="analogy-box"><strong>Analogy:</strong> <span class="mono">DashboardPage</span> is your personal travel lobby; <span class="mono">SharedTripPage</span> is the public brochure you send to parents or non-registered friends.</div>
+    </div>
+  </div>
+
+  <h3>5.7 Complete Remaining File Inventory (Accounting for All 191 Files)</h3>
+  <table>
+    <thead>
+      <tr><th>Category / Folder</th><th>File Count</th><th>Primary Owner(s)</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="mono">Project_Code/src/api/*.js</span> (13 remaining)</td><td>13</td><td><span class="badge badge-j">[J]</span> <span class="badge badge-r">[R]</span></td><td>Feature API wrappers (<span class="mono">authApi</span>, <span class="mono">tripsApi</span>, <span class="mono">itineraryApi</span>, <span class="mono">expensesApi</span>, <span class="mono">shareApi</span>, <span class="mono">templatesApi</span>, <span class="mono">weatherApi</span>, etc.).</td></tr>
+      <tr><td><span class="mono">Project_Code/src/components/*</span> (remaining)</td><td>25</td><td><span class="badge badge-r">[R]</span> <span class="badge badge-j">[J]</span></td><td><span class="mono">Card</span>, <span class="mono">Modal</span>, <span class="mono">Sidebar</span>, <span class="mono">NotificationsPanel</span>, <span class="mono">TemplatePickerSection</span>, <span class="mono">EmbeddedGoogleMap</span>, <span class="mono">Icons</span>, <span class="mono">TropicalVisuals</span>, CSS.</td></tr>
+      <tr><td><span class="mono">Project_Code/src/pages/*</span> (remaining + CSS)</td><td>21</td><td><span class="badge badge-r">[R]</span> <span class="badge badge-j">[J]</span></td><td><span class="mono">LandingPage</span>, <span class="mono">LoginPage</span>, <span class="mono">RegisterPage</span>, <span class="mono">CreateTripPage</span>, <span class="mono">ProfilePage</span>, <span class="mono">SettingsPage</span>, <span class="mono">NotificationsPage</span>, CSS.</td></tr>
+      <tr><td><span class="mono">Project_Code/src/data/* &amp; styles/* &amp; utils/*</span></td><td>12</td><td><span class="badge badge-j">[J]</span> <span class="badge badge-r">[R]</span></td><td><span class="mono">bangladeshDistricts.js</span> (1,985L), <span class="mono">translations.js</span> (462L), <span class="mono">tokens.css</span>, <span class="mono">global.css</span>, <span class="mono">print.css</span>, <span class="mono">dateUtils</span>, <span class="mono">theme</span>, etc.</td></tr>
+      <tr><td><span class="mono">Project_Code/src/test/*</span> (5 files)</td><td>5</td><td><span class="badge badge-r">[R]</span></td><td>12 Vitest + RTL tests (<span class="mono">LoginPage</span>, <span class="mono">ProtectedRoute</span>, <span class="mono">expenseCalculator</span>, <span class="mono">itineraryReorder</span>).</td></tr>
+      <tr><td><span class="mono">server/src/routes/*.js</span> (14 files)</td><td>14</td><td><span class="badge badge-t">[T]</span> <span class="badge badge-r">[R]</span></td><td>Express Router definitions binding HTTP verbs, middleware, and Zod validation to controllers.</td></tr>
+      <tr><td><span class="mono">server/src/controllers/*</span> (remaining) &amp; <span class="mono">data/*</span></td><td>8</td><td><span class="badge badge-r">[R]</span> <span class="badge badge-t">[T]</span></td><td><span class="mono">auth</span>, <span class="mono">trip</span>, <span class="mono">member</span>, <span class="mono">itinerary</span>, <span class="mono">notification</span>, <span class="mono">weather</span> controllers + <span class="mono">tripTemplates.js</span> (221L).</td></tr>
+      <tr><td><span class="mono">server/src/utils/*</span> &amp; <span class="mono">models/*</span> &amp; <span class="mono">seeds/*</span></td><td>11</td><td><span class="badge badge-r">[R]</span></td><td><span class="mono">baseModel.js</span>, <span class="mono">001_tripforge.js</span> (344L), <span class="mono">apiError</span>, <span class="mono">dates</span>, <span class="mono">hash</span>, <span class="mono">ids</span>, <span class="mono">inviteCode</span>, <span class="mono">jwt</span>, <span class="mono">money</span>, <span class="mono">response</span>.</td></tr>
+      <tr><td>CI, Deployment, Postman &amp; Docs</td><td>17</td><td><span class="badge badge-r">[R]</span> <span class="badge badge-j">[J]</span></td><td><span class="mono">.github/workflows/ci.yml</span>, <span class="mono">render.yaml</span>, <span class="mono">vercel.json</span>, Postman collection, READMEs, contribution reports.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ==================== SECTION 6: VIVA PREP Q&A & 1-PAGE CHEAT SHEET ==================== -->
+<section class="section-break" id="sec-6">
+  <div class="section-header">
+    <div class="section-num">Section 06</div>
+    <h2 class="section-title">Viva Prep Q&amp;A &amp; 1-Page Quick Reference Cheat Sheet</h2>
+  </div>
+
+  <h3>Likely Examiner Questions &amp; Model Answers</h3>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q1. Why did you use Knex.js with both SQLite and PostgreSQL instead of raw SQL or a single database?</span><span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a">Knex gives us a portable query builder and schema migrations across both engines. Developers and GitHub Actions CI run zero-config <span class="mono">better-sqlite3</span> locally (with <span class="mono">PRAGMA foreign_keys = ON</span>), while Render production switches to managed PostgreSQL (<span class="mono">pg</span>) simply by setting <span class="mono">DATABASE_URL</span>.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q2. How do you prevent floating-point rounding errors when splitting group expenses in BDT (৳)?</span><span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a">All monetary amounts are converted to integer <strong>paise</strong> (<span class="mono">1 BDT = 100 paise</span> via <span class="mono">bdToPaise</span>) before storage in <span class="mono">_paise</span> integer columns. In <span class="mono">calculateExpenseSummary()</span>, we divide with <span class="mono">Math.floor</span> and distribute the remaining 1-paisa units one by one so total shares always equal total paid.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q3. How is authorization enforced so a non-member or regular member cannot perform Trip Creator actions?</span><span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a">Routes compose three middleware layers: <span class="mono">auth</span> verifies the JWT and sets <span class="mono">req.user</span>; <span class="mono">tripMember</span> queries <span class="mono">trip_members</span> for <span class="mono">status = 'approved'</span>; and <span class="mono">tripCreator</span> checks <span class="mono">req.membership.role === 'Trip Creator'</span>. Editing/deleting activities also checks <span class="mono">created_by === user.id</span> or Creator role.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q4. How does real-time collaboration work, and how are Socket.IO connections authenticated?</span><span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a">In <span class="mono">server/src/realtime/io.js</span>, <span class="mono">io.use()</span> verifies the client's JWT during the WebSocket handshake and joins the socket to <span class="mono">user:&lt;id&gt;</span> and all approved <span class="mono">trip:&lt;id&gt;</span> rooms. Controllers/services emit <span class="mono">trip:updated</span> and <span class="mono">notification:new</span>, which React components consume via <span class="mono">useTripRealtime</span>.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q5. What happens if a user clicks "Approve" on a join request twice, or two users vote in a poll simultaneously?</span><span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a">Both run inside <span class="mono">withTransaction()</span>. Join approval uses an atomic conditional update (<span class="mono">where({ id, status: 'pending' }).update(...)</span>) returning 0 rows if already processed (409 Conflict). Poll voting checks existing votes and is further guarded by the composite primary key <span class="mono">(poll_id, user_id)</span>.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q6. How did you solve the N+1 query problem in Discussion and Expenses?</span><span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a">Previously, listing posts or expenses queried authors, replies, or participants inside a loop. In commit <span class="mono">af35e3b</span>, <span class="mono">discussionController.list</span> and <span class="mono">expenseController.list</span> collect all IDs first, run parallel <span class="mono">whereIn</span> queries, and stitch results in memory using <span class="mono">Map</span>s.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q7. How does the Weather feature stay reliable if Open-Meteo is slow or unreachable?</span><span class="badge badge-t">[T] Tanvirul</span> / <span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a"><span class="mono">weatherService.js</span> caches forecasts for 45 minutes in <span class="mono">weather_cache</span>. On a miss, it tries Open-Meteo with <span class="mono">AbortSignal.timeout</span> + retries; if that fails, it falls back to MET Norway (<span class="mono">api.met.no</span>); if both fail, it serves stale cached data with a <span class="mono">stale: true</span> flag.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q8. How does drag-and-drop itinerary reordering stay consistent between the UI and database?</span><span class="badge badge-j">[J] Joy</span> / <span class="badge badge-r">[R] ranatonmoy</span></div>
+    <div class="qa-a"><span class="mono">reorderActivitiesList()</span> in <span class="mono">itineraryReorder.js</span> optimistically updates React state and produces <span class="mono">orderedIds</span> for the target day. The backend <span class="mono">reorderByIds()</span> validates all IDs belong to the trip and rewrites contiguous <span class="mono">sort_order</span> values inside a transaction; on failure, the UI reverts and shows an error.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q9. How does public trip sharing work without exposing private user data or requiring login?</span><span class="badge badge-t">[T] Tanvirul</span> / <span class="badge badge-j">[J] Joy</span></div>
+    <div class="qa-a"><span class="mono">shareController</span> generates a 128-bit cryptographic <span class="mono">share_token</span> (<span class="mono">crypto.randomBytes(16).toString('hex')</span>) and sets <span class="mono">is_public = true</span>. <span class="mono">GET /api/shared/:token</span> returns only sanitized trip summary, itinerary, packing counts, and weather—never emails, expenses breakdown, or private discussions.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q10. How does the Bangladesh Interactive Map work without a paid Google Maps JS API key?</span><span class="badge badge-j">[J] Joy</span></div>
+    <div class="qa-a"><span class="mono">BangladeshInteractiveMap.jsx</span> plots all 64 districts (<span class="mono">bangladeshDistricts.js</span>) using percentage coordinates over a local district map asset with division filters and zoom controls, while <span class="mono">EmbeddedGoogleMap.jsx</span> uses keyless <span class="mono">maps.google.com?output=embed</span> iframes for specific locations.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q11. How does the Axios client handle expired JWTs without breaking public pages?</span><span class="badge badge-j">[J] Joy</span></div>
+    <div class="qa-a">The response interceptor in <span class="mono">client.js</span> clears <span class="mono">localStorage</span> on 401 responses and redirects to <span class="mono">/login</span>—but explicitly skips redirecting if the user is on <span class="mono">/</span>, <span class="mono">/login</span>, <span class="mono">/register</span>, <span class="mono">/map</span>, or <span class="mono">/shared/</span>.</div>
+  </div>
+
+  <div class="qa-card">
+    <div class="qa-q"><span>Q12. How is the English/Bangla language switcher implemented?</span><span class="badge badge-j">[J] Joy</span></div>
+    <div class="qa-a"><span class="mono">LanguageContext.jsx</span> stores the active language (<span class="mono">en</span>/<span class="mono">bn</span>) in <span class="mono">localStorage</span>, updates <span class="mono">document.documentElement.lang</span>, and provides a <span class="mono">t(key, fallback)</span> lookup against <span class="mono">translations.js</span> and <span class="mono">directPhraseMap</span>.</div>
+  </div>
+
+  <!-- 1-Page Quick Reference Cheat Sheet -->
+  <div class="section-break"></div>
+  <div class="section-header">
+    <div class="section-num">Section 06 · Appendix</div>
+    <h2 class="section-title">1-Page Quick Reference Cheat Sheet</h2>
+  </div>
+
+  <div class="cheat-grid">
+    <div class="panel">
+      <div class="panel-title">Stack &amp; Verified Metrics</div>
+      <ul>
+        <li><strong>Frontend:</strong> React 19, Vite 8, React Router 7, Axios, Socket.IO Client, Oxlint</li>
+        <li><strong>Backend:</strong> Node.js ESM, Express 5, Socket.IO 4, Knex 3, Zod 4, JWT, bcrypt, Helmet</li>
+        <li><strong>Database:</strong> SQLite (<span class="mono">better-sqlite3</span>) / PostgreSQL (<span class="mono">pg</span>), 19 tables, 4 migrations</li>
+        <li><strong>Tests:</strong> 18/18 server (Vitest+Supertest) · 12/12 frontend (Vitest+RTL)</li>
+        <li><strong>Commits:</strong> 46 (<span class="mono">master</span>) / 84 (<span class="mono">--all</span>) · <strong>Lines:</strong> 24,476</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Database Tables (19)</div>
+      <p class="small-note" style="line-height: 1.6;">
+        <span class="mono">users</span> · <span class="mono">trips</span> · <span class="mono">trip_members</span> · <span class="mono">join_requests</span> · <span class="mono">itinerary_days</span> · <span class="mono">activities</span> · <span class="mono">suggestions</span> · <span class="mono">suggestion_votes</span> · <span class="mono">polls</span> · <span class="mono">poll_options</span> · <span class="mono">poll_votes</span> · <span class="mono">expenses</span> · <span class="mono">expense_participants</span> · <span class="mono">discussion_posts</span> · <span class="mono">discussion_replies</span> · <span class="mono">notifications</span> · <span class="mono">packing_items</span> · <span class="mono">trip_updates</span> · <span class="mono">weather_cache</span>
+      </p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">REST API Endpoints Summary (<span class="mono">/api/*</span>)</div>
+    <table>
+      <thead>
+        <tr><th>Module</th><th>Endpoints</th><th>Auth / Role</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Auth &amp; Profile</td><td class="mono">POST /auth/register · POST /auth/login · GET /auth/me · PATCH /auth/me</td><td>Public / <span class="mono">auth</span></td></tr>
+        <tr><td>Trips &amp; Templates</td><td class="mono">GET|POST /trips · GET|PATCH|DELETE /trips/:tripId · GET /templates · POST /templates/:id/clone</td><td><span class="mono">auth</span> / <span class="mono">tripCreator</span> (edit/del)</td></tr>
+        <tr><td>Members &amp; Join</td><td class="mono">POST /trips/join · GET /trips/requests/mine · GET /trips/:id/members · POST .../approve|reject</td><td><span class="mono">tripMember</span> / <span class="mono">tripCreator</span></td></tr>
+        <tr><td>Itinerary</td><td class="mono">GET|POST /trips/:id/itinerary · PATCH|DELETE .../itinerary/:actId · PATCH .../reorder</td><td><span class="mono">tripMember</span> (owner/creator)</td></tr>
+        <tr><td>Ideas &amp; Polls</td><td class="mono">GET|POST .../ideas · POST .../ideas/:id/vote|add-to-itinerary · GET|POST .../polls · POST .../vote|close</td><td><span class="mono">tripMember</span></td></tr>
+        <tr><td>Expenses &amp; Packing</td><td class="mono">GET|POST .../expenses · DELETE .../expenses/:id · GET|POST .../packing · PATCH .../toggle|assign</td><td><span class="mono">tripMember</span></td></tr>
+        <tr><td>Discussion &amp; Notifs</td><td class="mono">GET|POST .../discussion · POST .../replies · GET /notifications · PATCH .../read|read-all</td><td><span class="mono">tripMember</span> / <span class="mono">auth</span></td></tr>
+        <tr><td>Weather, Summary, Share</td><td class="mono">GET .../weather · GET .../summary|updates · PATCH .../share · GET /shared/:token</td><td><span class="mono">tripMember</span> / Public (<span class="mono">/shared</span>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Socket.IO Events &amp; Frontend Routes</div>
+    <p><strong>Realtime Events (<span class="mono">io.js</span> / <span class="mono">socket.js</span>):</strong> <span class="mono">trip:join</span> (C→S), <span class="mono">trip:leave</span> (C→S), <span class="mono">notification:new</span> (S→C), <span class="mono">notification:sync</span> (S→C), <span class="mono">trip:updated</span> (S→C), <span class="mono">trips:updated</span> (S→C).</p>
+    <p style="margin-bottom:0;"><strong>Frontend Routes:</strong> <span class="mono">/</span>, <span class="mono">/login</span>, <span class="mono">/register</span>, <span class="mono">/map</span>, <span class="mono">/shared/:token</span>, <span class="mono">/dashboard</span>, <span class="mono">/trips/new</span>, <span class="mono">/notifications</span>, <span class="mono">/profile</span>, <span class="mono">/settings</span>, and <span class="mono">/trips/:tripId/{overview,itinerary,ideas,polls,expenses,discussion,packing,members,summary}</span>.</p>
+  </div>
+</section>
+
+<!-- ==================== SECTION 7: TECH GLOSSARY ==================== -->
+<section class="section-break" id="sec-7">
+  <div class="section-header">
+    <div class="section-num">Section 07</div>
+    <h2 class="section-title">Tech Glossary (Plain-English + Viva Analogies)</h2>
+  </div>
+
+  <div class="glossary-grid">
+    <div class="glossary-item">
+      <div class="glossary-term">JWT (JSON Web Token)</div>
+      <p>A digitally signed, tamper-proof token issued at login and sent in <span class="mono">Authorization: Bearer</span> headers so the server knows who you are without storing server-side sessions.</p>
+      <p class="small-note"><em>Analogy:</em> A stamped event wristband—any security guard can verify it's genuine without calling the ticket office.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Knex.js &amp; Migrations</div>
+      <p>A SQL query builder and versioned schema migration tool that lets TripForge run identically on local SQLite and production PostgreSQL.</p>
+      <p class="small-note"><em>Analogy:</em> Git for your database tables—each migration file is a numbered commit that builds or alters tables safely.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Socket.IO (Rooms &amp; Events)</div>
+      <p>A WebSocket library with automatic fallback and room broadcasting, used to push live notifications and workspace updates instantly to trip members.</p>
+      <p class="small-note"><em>Analogy:</em> Group walkie-talkie channels where only approved trip members hear updates for their trip.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Zod Schema Validation</div>
+      <p>A runtime validator that parses incoming JSON request bodies against strict type, length, and date rules before controllers execute.</p>
+      <p class="small-note"><em>Analogy:</em> An airport baggage scanner that rejects malformed or oversized items before they reach the plane.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Integer Paise Arithmetic</div>
+      <p>Storing money as whole-number hundredths (<span class="mono">1 BDT = 100 paise</span>) instead of decimals to prevent IEEE-754 floating-point drift (<span class="mono">0.1 + 0.2 !== 0.3</span>).</p>
+      <p class="small-note"><em>Analogy:</em> Counting everything in poisha coins so splitting a bill never loses or invents a fraction of a taka.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">N+1 Query Problem</div>
+      <p>A performance anti-pattern where fetching <em>N</em> parent rows triggers <em>N</em> extra queries for child rows. Fixed via <span class="mono">whereIn</span> batching in <span class="mono">discussionController</span> and <span class="mono">expenseController</span>.</p>
+      <p class="small-note"><em>Analogy:</em> Walking to the warehouse 20 separate times for 20 items instead of bringing one cart and fetching them all in one trip.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">bcrypt Password Hashing</div>
+      <p>A slow, salted one-way hashing algorithm used before storing user passwords so plaintext passwords are never saved in the database.</p>
+      <p class="small-note"><em>Analogy:</em> Turning a key into a unique wax impression—you can check if a key matches, but never reconstruct the original key from the wax.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Database Transaction (<span class="mono">withTransaction</span>)</div>
+      <p>A wrapper ensuring multiple SQL writes either all succeed together or all roll back together if any step fails.</p>
+      <p class="small-note"><em>Analogy:</em> A bank transfer—debiting one account and crediting another must happen together, never halfway.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">CORS &amp; Helmet</div>
+      <p>Helmet sets protective HTTP security headers; CORS restricts which frontend origins (e.g., Vercel or localhost) are allowed to call the API.</p>
+      <p class="small-note"><em>Analogy:</em> Helmet is reinforced locks on the doors; CORS is the guest list of approved websites allowed to knock.</p>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Vitest, Supertest &amp; RTL</div>
+      <p>Vitest runs fast unit/integration tests; Supertest sends real HTTP requests to Express; React Testing Library (RTL) tests components as a user interacts with them.</p>
+      <p class="small-note"><em>Analogy:</em> Dress-rehearsal robots that click buttons and call API endpoints after every code change to catch regressions.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
