@@ -5,7 +5,7 @@ TripForge is a full-stack collaborative trip planning web application built for 
 ## Live Deployment
 
 - **Frontend (Vercel)**: https://tripforge-bd.vercel.app 
-- **Backend API (Render)**: Configured via [`render.yaml`](render.yaml) (`tripforge-server` + `tripforge-db`)
+- **Backend API (Render)**: Configured via [`render.yaml`](render.yaml) (https://dashboard.render.com/web/srv-dc6r7fek1f9s73cgjti0 + https://dashboard.render.com/d/dpg-dc6rhtpksfps73fclvn0-a)
 
 ## Features
 
