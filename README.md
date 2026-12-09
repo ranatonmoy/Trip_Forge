@@ -1,6 +1,11 @@
 # TripForge
 
-TripForge is a full-stack collaborative trip planning web application built for groups of friends and university students. Teams collaborate inside a shared tropical-themed workspace with light and dark lagoon modes, role-based permissions (**Trip Creator** and **Trip Member**), and group expense tracking in **BDT (৳)**.
+TripForge is a full-stack collaborative trip planning web application built for groups of friends and university students. Teams collaborate inside a shared tropical-themed workspace with light and dark lagoon modes, role-based permissions (**Trip Creator** and **Trip Member**), real-time updates via Socket.IO, and group expense tracking in **BDT (৳)**.
+
+## Live Deployment
+
+- **Frontend (Vercel)**: `<your-vercel-app-url>` *(update with your deployed Vercel URL)*
+- **Backend API (Render)**: Configured via [`render.yaml`](render.yaml) (`tripforge-server` + `tripforge-db`)
 
 ## Features
 
@@ -13,44 +18,53 @@ TripForge is a full-stack collaborative trip planning web application built for 
   - **Polls**: Create group polls, cast votes, and close polls when decisions are finalized.
   - **Expenses**: Track shared expenses in BDT (৳) with automatic split and settlement calculations.
   - **Packing List**: Shared checklist with member assignments and packed status toggles.
-  - **Discussion**: Threaded posts and replies for group coordination.
-  - **Members & Notifications**: Role-aware member management and in-app notifications.
+  - **Discussion**: Threaded posts and replies for group coordination with real-time updates.
+  - **Members & Notifications**: Role-aware member management and live in-app notifications.
+- **Real-Time Collaboration**: Powered by **Socket.IO** for live notifications, chat/discussion updates, and trip module synchronization across connected clients.
 - **Bangladesh Map View**: Interactive district map exploration for local trip planning.
 
 ## Tech Stack
 
-- **Frontend (`Project_Code/`)**: React 19, Vite, React Router 7, Axios, CSS Variables (light tropical & dark lagoon themes), Oxlint.
-- **Backend (`server/`)**: Node.js, Express 5, Knex.js, SQLite (`better-sqlite3` for local development), PostgreSQL (`pg` for production), Zod validation, JWT (`jsonwebtoken`), `bcrypt`, `helmet`, `express-rate-limit`.
-- **Testing**: Vitest & Supertest (`server/tests/`), Vitest & React Testing Library (`Project_Code/src/test/`).
-- **Deployment**: Vercel (`Project_Code/vercel.json`) for the frontend SPA and Render (`render.yaml`) for the backend API and PostgreSQL database.
+- **Frontend (`Project_Code/`)**: React 19, Vite 8, React Router 7, Axios, Socket.IO Client (`socket.io-client`), CSS Variables (light tropical & dark lagoon themes), Oxlint.
+- **Backend (`server/`)**: Node.js, Express 5, Socket.IO (`socket.io`), Knex.js, SQLite (`better-sqlite3` for local development), PostgreSQL (`pg` for production), Zod validation, JWT (`jsonwebtoken`), `bcrypt`, `helmet`, `express-rate-limit`.
+- **Testing**: Vitest & Supertest (`server/tests/`, including end-to-end Socket.IO integration tests), Vitest & React Testing Library (`Project_Code/src/test/`).
+- **CI/CD & Deployment**: GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), Vercel (`Project_Code/vercel.json`) for the frontend SPA, and Render (`render.yaml`) for the backend API and PostgreSQL database.
 
 ## Repository Structure
 
 ```text
 Trip_Forge/
+├── .github/
+│   └── workflows/
+│       └── ci.yml       # GitHub Actions CI (server tests + frontend lint, test & build)
 ├── Project_Code/        # React + Vite frontend application
 │   ├── src/
 │   │   ├── api/         # Axios client and feature API modules
 │   │   ├── components/  # Shared UI components, MapView, WeatherCard, Modals
 │   │   ├── context/     # AuthContext
 │   │   ├── pages/       # Public, dashboard, map, profile, and trip workspace pages
+│   │   ├── realtime/    # Socket.IO client setup and live event listeners
 │   │   ├── routes/      # ProtectedRoute
 │   │   ├── styles/      # Theme tokens (tokens.css) and global styles
+│   │   ├── test/        # Frontend unit & component tests (Vitest + RTL)
 │   │   └── utils/       # Formatters, date helpers, expense calculator, theme helpers
 │   ├── .env.example
 │   └── vercel.json      # Vercel SPA rewrite configuration
-├── server/              # Express REST API
+├── server/              # Express + Socket.IO REST API
 │   ├── src/
 │   │   ├── config/      # Environment and Knex database configuration
 │   │   ├── controllers/ # Route handlers
 │   │   ├── middleware/  # Auth, validation, rate limiting, error handling
+│   │   ├── models/      # Database query models
+│   │   ├── realtime/    # Socket.IO server setup and room/event emitters
 │   │   ├── routes/      # Modular API routes under /api
 │   │   ├── services/    # Business logic
 │   │   └── utils/       # JWT, hashing, expense calculator, helpers
-│   ├── tests/           # Unit and integration tests (Vitest + Supertest)
+│   ├── tests/           # Unit, API, and Socket.IO integration tests (Vitest + Supertest)
 │   ├── .env.example
 │   └── knexfile.js
-├── Documents/           # Project proposal, presentation, and status PDFs
+├── docs/                # Contribution audit reports
+├── Documents/           # Project proposal, presentation, architecture & viva guides
 ├── render.yaml          # Render Blueprint (web service + PostgreSQL database)
 └── README.md
 ```
@@ -59,7 +73,7 @@ Trip_Forge/
 
 ### Prerequisites
 
-- Node.js (v18+ recommended)
+- Node.js (v20+ recommended; matches CI)
 - npm
 
 ### 1. Run the Backend (`server/`)
@@ -116,3 +130,5 @@ The frontend dev server runs at `http://localhost:5173` and connects to `VITE_AP
 - Frontend details: [Project_Code/README.md](Project_Code/README.md)
 - Backend API & endpoints: [server/README.md](server/README.md)
 - Project proposal: [Documents/TripForge_Project_Proposal.pdf](Documents/TripForge_Project_Proposal.pdf)
+- Complete documentation: [Documents/TripForge_Complete_Documentation.pdf](Documents/TripForge_Complete_Documentation.pdf)
+- Viva & architecture guide: [Documents/TripForge_Viva_Contributor_and_Architecture_Guide.pdf](Documents/TripForge_Viva_Contributor_and_Architecture_Guide.pdf)
